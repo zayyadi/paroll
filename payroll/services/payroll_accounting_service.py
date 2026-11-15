@@ -67,6 +67,7 @@ PAYROLL_ACCOUNTS = {
     "nsitf_payable": ("NSITF Payable", "LIABILITY", "2140"),
     "nhf_payable": ("NHF Payable", "LIABILITY", "2150"),
     "deductions_payable": ("Other Deductions Payable", "LIABILITY", "2160"),
+    "water_rate_payable": ("Water Rate Payable", "LIABILITY", "2170"),
     "interest_income": ("Interest Income", "REVENUE", "4110"),
 }
 
@@ -239,9 +240,19 @@ def handle_payroll_period_closure(payroll_run: PayrollRun) -> None:
                 f"Employee health payable - {employee_name}",
             )
 
+            # Water rate is withheld from net pay; without its own credit the
+            # balancing salary-expense line below absorbs it and understates gross.
+            water_rate = Decimal(employee_payroll.water_rate or 0)
+            _add_entry(
+                "water_rate_payable",
+                "CREDIT",
+                water_rate,
+                f"Water rate withheld - {employee_name}",
+            )
+
             employee_liability_total = (
                 payee + pension_employee + nhf + employee_health
-                + other_deduction + iou_repayment
+                + water_rate + other_deduction + iou_repayment
             )
 
             allowance = Decimal(pay_var.calc_allowance or 0)

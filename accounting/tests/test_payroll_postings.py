@@ -170,6 +170,7 @@ class PayrollClosePostingTests(TestCase):
             + (Decimal(employee.employee_pay.pension_employee or 0) / Decimal("12"))
             + (Decimal(employee.employee_pay.nhf or 0) / Decimal("12"))
             + (Decimal(employee.employee_pay.employee_health or 0) / Decimal("12"))
+            + Decimal(employee.employee_pay.water_rate or 0)
         )
         self.assertEqual(self._q(salary_debit), self._q(expected_salary_debit))
 
@@ -263,6 +264,7 @@ class PayrollClosePostingTests(TestCase):
             + (Decimal(payroll.pension_employee or 0) / Decimal("12"))
             + (Decimal(payroll.nhf or 0) / Decimal("12"))
             + (Decimal(payroll.employee_health or 0) / Decimal("12"))
+            + Decimal(payroll.water_rate or 0)
             + Decimal("500.00")
             + Decimal("250.00"),
             ("6015", "DEBIT"): Decimal("1000.00"),
@@ -282,6 +284,7 @@ class PayrollClosePostingTests(TestCase):
             ) / Decimal("12"),
             ("2150", "CREDIT"): Decimal(payroll.nhf or 0) / Decimal("12"),
             ("2160", "CREDIT"): Decimal("500.00"),
+            ("2170", "CREDIT"): Decimal(payroll.water_rate or 0),
         }
 
         for (account_number, entry_type), amount in expected.items():

@@ -9,7 +9,9 @@ Canonical rule (documented here, locked by tests):
   monthly_gross = annual_gross / 12
   monthly_health = annual_employee_health / 12
   monthly_nhf = annual_nhf / 12
-  net = monthly_gross - monthly_health - monthly_nhf - payee_monthly - water_monthly
+  monthly_pension = annual_employee_pension / 12   (withheld, remitted to the PFA)
+  net = monthly_gross - monthly_pension - monthly_health - monthly_nhf
+        - payee_monthly - water_monthly
         + allowances_monthly - deductions_monthly
 
 All annual→monthly divisions are explicit per-field. Renderers must NOT divide
@@ -34,6 +36,7 @@ def monthly_net_pay(
     gross_annual: Numeric = 0,
     employee_health_annual: Numeric = 0,
     nhf_annual: Numeric = 0,
+    pension_employee_annual: Numeric = 0,
     payee_monthly: Numeric = 0,
     water_monthly: Numeric = 0,
     allowances_monthly: Numeric = 0,
@@ -42,6 +45,7 @@ def monthly_net_pay(
     gross_annual = _d(gross_annual)
     employee_health_annual = _d(employee_health_annual)
     nhf_annual = _d(nhf_annual)
+    pension_employee_annual = _d(pension_employee_annual)
     payee_monthly = _d(payee_monthly)
     water_monthly = _d(water_monthly)
     allowances_monthly = _d(allowances_monthly)
@@ -50,9 +54,11 @@ def monthly_net_pay(
     monthly_gross = gross_annual / Decimal(12)
     monthly_health = employee_health_annual / Decimal(12)
     monthly_nhf = nhf_annual / Decimal(12)
+    monthly_pension = pension_employee_annual / Decimal(12)
 
     net = (
         monthly_gross
+        - monthly_pension
         - monthly_health
         - monthly_nhf
         - payee_monthly
@@ -64,6 +70,7 @@ def monthly_net_pay(
         "monthly_gross": monthly_gross,
         "monthly_health": monthly_health,
         "monthly_nhf": monthly_nhf,
+        "monthly_pension": monthly_pension,
         "payee_monthly": payee_monthly,
         "water_monthly": water_monthly,
         "allowances_monthly": allowances_monthly,

@@ -1313,7 +1313,9 @@ class IOUTenorApprovalWorkflowTests(TestCase):
                 "status": "APPROVED",
                 "approved_at": "2026-03-01",
                 "tenor": "6",
-                "repayment_deduction_percentage": "20.00",
+                # Net pay excludes the 8% employee pension, so 20% x 6 no
+                # longer covers 120k on this salary; 25% does.
+                "repayment_deduction_percentage": "25.00",
             },
             instance=iou,
         )
@@ -1322,7 +1324,7 @@ class IOUTenorApprovalWorkflowTests(TestCase):
         self.assertEqual(approved_iou.status, "APPROVED")
         self.assertEqual(approved_iou.tenor, 6)
         self.assertEqual(
-            approved_iou.repayment_deduction_percentage, Decimal("20.00")
+            approved_iou.repayment_deduction_percentage, Decimal("25.00")
         )
 
     def test_salary_deduction_is_created_from_netpay_percentage(self):

@@ -382,21 +382,17 @@ def monthly_cost_breakdown(config) -> dict:
         gross_annual=Decimal(config.gross_income or 0),
         employee_health_annual=Decimal(config.employee_health or 0),
         nhf_annual=Decimal(config.nhf or 0),
+        pension_employee_annual=Decimal(config.pension_employee or 0),
         payee_monthly=Decimal(config.payee or 0),
         water_monthly=Decimal(config.water_rate or 0),
     )
     gross = (base["monthly_gross"]).quantize(cents)
     employee_paye = Decimal(config.payee or 0).quantize(cents)
-    employee_pension = (
-        Decimal(config.pension_employee or 0) / Decimal("12")
-    ).quantize(cents)
+    employee_pension = (base["monthly_pension"]).quantize(cents)
     employee_nhf = (base["monthly_nhf"]).quantize(cents)
     employee_nhia = (base["monthly_health"]).quantize(cents)
     employee_water = Decimal(config.water_rate or 0).quantize(cents)
-    # Report net includes the employee pension slice; the canonical base
-    # covers gross - health - nhf - paye - water, so subtract pension here
-    # to preserve Cost of Employment semantics.
-    net_pay = (base["net"] - employee_pension).quantize(cents)
+    net_pay = (base["net"]).quantize(cents)
     employer_pension = (
         Decimal(config.pension_employer or 0) / Decimal("12")
     ).quantize(cents)
@@ -610,6 +606,9 @@ def get_net_pay(self):
     logger.debug("employee_health=%s", employee_health)
     nhf = Decimal(getattr(payroll, "nhf", Decimal("0.00")) or Decimal("0.00"))
     logger.debug("nhf=%s", nhf)
+    pension_employee = Decimal(
+        getattr(payroll, "pension_employee", Decimal("0.00")) or Decimal("0.00")
+    )
     payee = Decimal(getattr(payroll, "payee", Decimal("0.00")) or Decimal("0.00"))
     water_rate = Decimal(
         getattr(payroll, "water_rate", Decimal("0.00")) or Decimal("0.00")
@@ -619,6 +618,7 @@ def get_net_pay(self):
         gross_annual=annual_gross,
         employee_health_annual=employee_health,
         nhf_annual=nhf,
+        pension_employee_annual=pension_employee,
         payee_monthly=payee,
         water_monthly=water_rate,
     )["net"]
