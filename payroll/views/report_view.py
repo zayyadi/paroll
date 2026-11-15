@@ -735,7 +735,7 @@ def compliance_calendar(request):
 
 
 @require_POST
-@permission_required("payroll.view_payrollrun", raise_exception=True)
+@permission_required("payroll.change_payrollrun", raise_exception=True)
 def mark_remittance(request, obligation, period):
     """
     Record (or clear, with ``unmark=1``) the remittance/filing for one
@@ -756,11 +756,20 @@ def mark_remittance(request, obligation, period):
         period=period_date,
         defaults={"remitted_on": None},
     )
-    if request.POST.get("unmark"):
-        record.remitted_on = None
-    else:
-        record.remitted_on = timezone.localdate()
-    record.save(update_fields=["remitted_on", "updated_at"])
+    from django.db import transaction
+
+    from payroll.services.payroll_settlement import record_remittance, reverse_remittance
+
+    with transaction.atomic():
+        if request.POST.get("unmark"):
+            record.remitted_on = None
+            record.save(update_fields=["remitted_on", "updated_at"])
+            reverse_remittance(record, request.user)
+        else:
+            record.remitted_on = record.remitted_on or timezone.localdate()
+            record.save(update_fields=["remitted_on", "updated_at"])
+            # Dr the body's payable / Cr Bank for what the period accrued.
+            record_remittance(record, request.user)
     return redirect("payroll:compliance_calendar")
 
 

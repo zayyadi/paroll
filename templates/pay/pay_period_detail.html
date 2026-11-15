@@ -69,6 +69,17 @@
             </div>
         </div>
 
+        {% if pay_period.status == "locked" and perms.payroll.approve_payrollrun %}
+        <div class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <h2 class="text-base font-semibold text-gray-800 mb-1">Payment</h2>
+            <p class="text-sm text-gray-600 mb-3">Confirming a bank payment file clears net salaries automatically. Use this if salaries were paid another way.</p>
+            <form method="post" action="{% url 'payroll:pay_period_mark_paid' pay_period.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="bg-green-700 hover:bg-green-800 text-white font-semibold py-2 px-4 rounded-lg">Mark as paid</button>
+            </form>
+        </div>
+        {% endif %}
+
         {% if pay_period.status != "locked" and pay_period.status != "paid" %}
         <div class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
             <h2 class="text-base font-semibold text-gray-800 mb-3">Approval</h2>

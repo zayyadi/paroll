@@ -86,8 +86,24 @@ def mark_submitted(*, payment_file: Any, reference_number: str = "") -> Any:
     return payment_file
 
 
-def mark_confirmed(*, payment_file: Any) -> Any:
-    payment_file.status = "CONFIRMED"
-    payment_file.confirmed_at = timezone.now()
-    payment_file.save(update_fields=["status", "confirmed_at"])
+def mark_confirmed(*, payment_file: Any, user: Any = None) -> Any:
+    """Bank confirmed the transfers: clear that much of Net Salaries Payable."""
+    from payroll.models import PayrollRun
+    from payroll.services.payroll_settlement import record_salary_payment
+
+    with transaction.atomic():
+        if payment_file.status == "CONFIRMED":
+            return payment_file
+        payment_file.status = "CONFIRMED"
+        payment_file.confirmed_at = timezone.now()
+        payment_file.save(update_fields=["status", "confirmed_at"])
+        run = payment_file.payroll_run
+        if run.status == PayrollRun.Status.LOCKED:
+            record_salary_payment(
+                run,
+                user,
+                amount=payment_file.total_amount,
+                source=payment_file,
+                reference=f"bank_file:{payment_file.pk}",
+            )
     return payment_file

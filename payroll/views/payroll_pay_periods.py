@@ -233,3 +233,18 @@ def pay_period_lock(request, slug):
         lambda run: lock_and_post(run, request.user),
         _message,
     )
+
+
+@login_required
+@require_POST
+def pay_period_mark_paid(request, slug):
+    """Salaries paid outside a confirmed bank file: clear what's outstanding."""
+    from payroll.services.payroll_settlement import record_salary_payment
+
+    return _run_transition(
+        request,
+        slug,
+        "payroll.approve_payrollrun",
+        lambda run: record_salary_payment(run, request.user),
+        lambda run: "Pay period marked as paid; net salaries cleared to bank.",
+    )

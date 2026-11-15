@@ -132,6 +132,7 @@ urlpatterns = [
     path("pay-periods/<slug:slug>/approve/", views.pay_period_approve, name="pay_period_approve"),
     path("pay-periods/<slug:slug>/send-back/", views.pay_period_send_back, name="pay_period_send_back"),
     path("pay-periods/<slug:slug>/lock/", views.pay_period_lock, name="pay_period_lock"),
+    path("pay-periods/<slug:slug>/mark-paid/", views.pay_period_mark_paid, name="pay_period_mark_paid"),
     path(
         "pay-periods/<slug:slug>/update/",
         views.PayPeriodUpdateView.as_view(),

@@ -67,5 +67,5 @@ class EmployeePensionWithheldFromNetPayTests(TestCase):
             key = (e.account.account_number, e.entry_type)
             lines[key] = lines.get(key, Decimal("0")) + e.amount
         self.assertEqual(lines[("6010", "DEBIT")], Decimal("50000.00"))
-        self.assertEqual(lines[("1100", "CREDIT")], Decimal("45850.00"))
+        self.assertEqual(lines[("2105", "CREDIT")], Decimal("45850.00"))  # Net Salaries Payable
         self.assertEqual(lines[("2120", "CREDIT")], Decimal("9000.00"))  # 4,000 employee + 5,000 employer

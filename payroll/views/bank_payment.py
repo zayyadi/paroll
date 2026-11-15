@@ -105,7 +105,7 @@ def bank_payment_confirm(request, pk):
     payment_file = get_object_or_404(BankPaymentFile, pk=pk, company=company)
 
     if request.method == "POST":
-        mark_confirmed(payment_file=payment_file)
+        mark_confirmed(payment_file=payment_file, user=request.user)
         messages.success(request, "Payment file confirmed.")
 
     return redirect("payroll:bank_payment_list")
