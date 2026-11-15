@@ -180,24 +180,31 @@ def _remittance_key(record: RemittanceRecord) -> str:
     return f"remittance:{record.pk}"
 
 
-def _runs_for(record: RemittanceRecord) -> QuerySet:
+def locked_runs_for(company: Any, obligation: str, period: Any) -> QuerySet:
+    """Locked/paid runs whose accruals an obligation-period remits."""
     runs = PayrollRun.all_objects.filter(
-        company=record.company, status__in=[Status.LOCKED, Status.PAID]
+        company=company, status__in=[Status.LOCKED, Status.PAID]
     )
-    period = record.period
-    if record.obligation in ANNUAL_OBLIGATIONS:
+    if obligation in ANNUAL_OBLIGATIONS:
         return runs.filter(paydays__year=period.year)
     return runs.filter(paydays__year=period.year, paydays__month=period.month)
 
 
-def remittance_amount(record: RemittanceRecord) -> Decimal:
+def accrued_amount(company: Any, obligation: str, period: Any) -> Decimal:
     """What the period's accrual journals credited to this obligation's payable."""
-    account_key = REMITTANCE_ACCOUNTS.get(record.obligation)
-    if account_key is None or record.period is None:
+    account_key = REMITTANCE_ACCOUNTS.get(obligation)
+    if account_key is None or period is None:
         return ZERO
-    keys = [f"payroll_run:{pk}:accrual" for pk in _runs_for(record).values_list("pk", flat=True)]
-    lines = _effective_lines(record.company, account_key).filter(journal__posting_key__in=keys)
+    keys = [
+        f"payroll_run:{pk}:accrual"
+        for pk in locked_runs_for(company, obligation, period).values_list("pk", flat=True)
+    ]
+    lines = _effective_lines(company, account_key).filter(journal__posting_key__in=keys)
     return _total(lines, "CREDIT")
+
+
+def remittance_amount(record: RemittanceRecord) -> Decimal:
+    return accrued_amount(record.company, record.obligation, record.period)
 
 
 def record_remittance(record: RemittanceRecord, user: Any = None) -> Journal | None:

@@ -169,7 +169,7 @@ class PayrollClosePostingTests(TestCase):
             + Decimal(employee.employee_pay.payee or 0)
             + (Decimal(employee.employee_pay.pension_employee or 0) / Decimal("12"))
             + (Decimal(employee.employee_pay.nhf or 0) / Decimal("12"))
-            + (Decimal(employee.employee_pay.employee_health or 0) / Decimal("12"))
+            + Decimal(employee.employee_pay.employee_health or 0)  # stored monthly
             + Decimal(employee.employee_pay.water_rate or 0)
         )
         self.assertEqual(self._q(salary_debit), self._q(expected_salary_debit))
@@ -261,14 +261,15 @@ class PayrollClosePostingTests(TestCase):
             + Decimal(payroll.payee or 0)
             + (Decimal(payroll.pension_employee or 0) / Decimal("12"))
             + (Decimal(payroll.nhf or 0) / Decimal("12"))
-            + (Decimal(payroll.employee_health or 0) / Decimal("12"))
+            + Decimal(payroll.employee_health or 0)  # stored monthly
             + Decimal(payroll.water_rate or 0)
             + Decimal("500.00")
             + Decimal("250.00"),
             ("6015", "DEBIT"): Decimal("1000.00"),
             ("6020", "DEBIT"): Decimal(payroll.pension_employer or 0) / Decimal("12"),
-            ("6030", "DEBIT"): Decimal(payroll.emplyr_health or 0) / Decimal("12"),
-            ("6040", "DEBIT"): Decimal(payroll.nsitf or 0) / Decimal("12"),
+            # Health and NSITF are stored monthly.
+            ("6030", "DEBIT"): Decimal(payroll.emplyr_health or 0),
+            ("6040", "DEBIT"): Decimal(payroll.nsitf or 0),
             ("2105", "CREDIT"): Decimal(entry.netpay),
             ("1400", "CREDIT"): Decimal("250.00"),
             ("2110", "CREDIT"): Decimal(payroll.payee or 0),
@@ -279,7 +280,7 @@ class PayrollClosePostingTests(TestCase):
             ("2130", "CREDIT"): (
                 Decimal(payroll.employee_health or 0)
                 + Decimal(payroll.emplyr_health or 0)
-            ) / Decimal("12"),
+            ),
             ("2150", "CREDIT"): Decimal(payroll.nhf or 0) / Decimal("12"),
             ("2160", "CREDIT"): Decimal("500.00"),
             ("2170", "CREDIT"): Decimal(payroll.water_rate or 0),

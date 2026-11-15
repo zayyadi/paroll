@@ -380,7 +380,7 @@ def monthly_cost_breakdown(config) -> dict:
     cents = Decimal("0.01")
     base = monthly_net_pay(
         gross_annual=Decimal(config.gross_income or 0),
-        employee_health_annual=Decimal(config.employee_health or 0),
+        employee_health_monthly=Decimal(config.employee_health or 0),
         nhf_annual=Decimal(config.nhf or 0),
         pension_employee_annual=Decimal(config.pension_employee or 0),
         payee_monthly=Decimal(config.payee or 0),
@@ -397,7 +397,7 @@ def monthly_cost_breakdown(config) -> dict:
         Decimal(config.pension_employer or 0) / Decimal("12")
     ).quantize(cents)
     employer_nhia = (
-        Decimal(config.emplyr_health or 0) / Decimal("12")
+        Decimal(config.emplyr_health or 0)
     ).quantize(cents)
     employer_nsitf = Decimal(config.nsitf or 0).quantize(cents)
     employer_itf = (Decimal(config.itf or 0) / Decimal("12")).quantize(cents)
@@ -464,9 +464,10 @@ def get_total_relief(self):
     if rent_relief is None:
         rent_relief = get_rent_relief(self)
 
+    # Annual reliefs. Health contributions are stored monthly, so count 12.
     tr = (
         rent_relief
-        + getattr(self, "employee_health", Decimal("0.00"))
+        + Decimal(getattr(self, "employee_health", Decimal("0.00")) or 0) * Decimal("12")
         + getattr(self, "nhf", Decimal("0.00"))
         + getattr(self, "pension_employee", Decimal("0.00"))
     )
@@ -616,7 +617,7 @@ def get_net_pay(self):
 
     return monthly_net_pay(
         gross_annual=annual_gross,
-        employee_health_annual=employee_health,
+        employee_health_monthly=employee_health,
         nhf_annual=nhf,
         pension_employee_annual=pension_employee,
         payee_monthly=payee,

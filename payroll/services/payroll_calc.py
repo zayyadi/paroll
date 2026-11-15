@@ -7,7 +7,7 @@ Unifies three competing definitions:
 
 Canonical rule (documented here, locked by tests):
   monthly_gross = annual_gross / 12
-  monthly_health = annual_employee_health / 12
+  monthly_health = employee_health_monthly      (stored monthly: % of monthly salary)
   monthly_nhf = annual_nhf / 12
   monthly_pension = annual_employee_pension / 12   (withheld, remitted to the PFA)
   net = monthly_gross - monthly_pension - monthly_health - monthly_nhf
@@ -34,7 +34,7 @@ def _d(value: Numeric) -> Decimal:
 
 def monthly_net_pay(
     gross_annual: Numeric = 0,
-    employee_health_annual: Numeric = 0,
+    employee_health_monthly: Numeric = 0,
     nhf_annual: Numeric = 0,
     pension_employee_annual: Numeric = 0,
     payee_monthly: Numeric = 0,
@@ -43,7 +43,7 @@ def monthly_net_pay(
     deductions_monthly: Numeric = 0,
 ) -> dict:
     gross_annual = _d(gross_annual)
-    employee_health_annual = _d(employee_health_annual)
+    employee_health_monthly = _d(employee_health_monthly)
     nhf_annual = _d(nhf_annual)
     pension_employee_annual = _d(pension_employee_annual)
     payee_monthly = _d(payee_monthly)
@@ -52,7 +52,7 @@ def monthly_net_pay(
     deductions_monthly = _d(deductions_monthly)
 
     monthly_gross = gross_annual / Decimal(12)
-    monthly_health = employee_health_annual / Decimal(12)
+    monthly_health = employee_health_monthly
     monthly_nhf = nhf_annual / Decimal(12)
     monthly_pension = pension_employee_annual / Decimal(12)
 
@@ -85,7 +85,7 @@ def payslip_breakdown(payroll_entry: Any) -> dict:
 
     Templates must render these values rather than doing arithmetic with
     filters, so that gross_for_period − total_deductions == net_pay always.
-    Annual config fields are divided by 12 here and nowhere else.
+    Stored units: pension and NHF annual; health, PAYE and water monthly.
     """
     cents = Decimal("0.01")
     config = getattr(payroll_entry.pays, "employee_pay", None)
@@ -99,7 +99,7 @@ def payslip_breakdown(payroll_entry: Any) -> dict:
 
     base = monthly_net_pay(
         gross_annual=annual("gross_income"),
-        employee_health_annual=annual("employee_health"),
+        employee_health_monthly=annual("employee_health"),
         nhf_annual=annual("nhf"),
         pension_employee_annual=annual("pension_employee"),
         payee_monthly=annual("payee"),

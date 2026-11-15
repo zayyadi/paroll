@@ -1079,7 +1079,7 @@ class PayrollEntry(models.Model):
         if payroll is not None:
             base = monthly_net_pay(
                 gross_annual=getattr(payroll, "gross_income", 0) or 0,
-                employee_health_annual=getattr(payroll, "employee_health", 0) or 0,
+                employee_health_monthly=getattr(payroll, "employee_health", 0) or 0,
                 nhf_annual=getattr(payroll, "nhf", 0) or 0,
                 pension_employee_annual=getattr(payroll, "pension_employee", 0) or 0,
                 payee_monthly=getattr(payroll, "payee", 0) or 0,

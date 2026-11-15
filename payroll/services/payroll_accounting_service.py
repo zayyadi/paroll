@@ -210,7 +210,8 @@ def handle_payroll_period_closure(payroll_run: PayrollRun) -> None:
             payee = Decimal(employee_payroll.payee or 0)
             pension_employee = Decimal(employee_payroll.pension_employee or 0) / Decimal("12")
             nhf = Decimal(employee_payroll.nhf or 0) / Decimal("12")
-            employee_health = Decimal(employee_payroll.employee_health or 0) / Decimal("12")
+            # Health (NHIA) and NSITF are stored monthly; pension and NHF annual.
+            employee_health = Decimal(employee_payroll.employee_health or 0)
 
             other_deduction = Decimal("0.00")
             for deduction in employee.deductions.filter(
@@ -293,8 +294,8 @@ def handle_payroll_period_closure(payroll_run: PayrollRun) -> None:
             )
 
             pension_employer = Decimal(employee_payroll.pension_employer or 0) / Decimal("12")
-            employer_health = Decimal(employee_payroll.emplyr_health or 0) / Decimal("12")
-            nsitf = Decimal(employee_payroll.nsitf or 0) / Decimal("12")
+            employer_health = Decimal(employee_payroll.emplyr_health or 0)
+            nsitf = Decimal(employee_payroll.nsitf or 0)
 
             _add_entry(
                 "pension_expense",

@@ -103,7 +103,7 @@
                             {% if obligation.anchor %}<div class="text-xs font-normal text-secondary-500">7 working days from {{ obligation.anchor|date:"d M Y" }}{% if obligation.anchor_fallback %} (period start — payment date not recorded){% endif %}</div>{% endif %}
                         </td>
                         <td class="text-right tabular-nums text-secondary-900">
-                            {% if obligation.amount is not None %}₦{{ obligation.amount|intcomma }}{% else %}—{% endif %}
+                            {% if obligation.amount is not None %}₦{{ obligation.amount|intcomma }}{% if obligation.estimated %}<span class="block text-xs text-secondary-500" title="No pay run for this period is locked yet; amount is estimated from current pay settings.">estimate</span>{% endif %}{% else %}—{% endif %}
                         </td>
                         <td>
                             {% if obligation.status == "done" %}

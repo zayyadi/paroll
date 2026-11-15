@@ -80,7 +80,7 @@ class NigeriaTaxComputationTests(TestCase):
             annual_gross=Decimal("12000000"),
             pension_employee=Decimal("960000"),
             nhf=Decimal("300000"),
-            employee_health=Decimal("210000"),
+            employee_health=Decimal("17500"),  # monthly; relief counts 12 x 17,500 = 210,000
             rent_relief=Decimal("500000"),
         )
         self.assertEqual(utils.calculate_taxable_income(payroll), Decimal("10030000"))
@@ -92,7 +92,7 @@ class NigeriaTaxComputationTests(TestCase):
             pk=None,
             pension_employee=Decimal("960000"),
             nhf=Decimal("300000"),
-            employee_health=Decimal("210000"),
+            employee_health=Decimal("17500"),  # monthly; relief counts 12 x 17,500 = 210,000
             rent_relief=Decimal("500000"),
         )
         self.assertEqual(utils.calculate_taxable_income(payroll), Decimal("10530000"))

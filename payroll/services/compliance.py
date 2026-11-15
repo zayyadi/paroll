@@ -250,8 +250,11 @@ def period_remittance_amounts(company: Any, run: Any) -> dict:
     """
     Monthly remittance amounts for a pay run.
 
-    Stored-field conventions: ``payee``, ``nhf`` and ``nhif`` are monthly;
-    ``pension`` is annual (basic x 12 x rate) and is divided by 12.
+    An estimate from the current pay configs, used until the period has a
+    locked run (after that the calendar shows posted amounts instead).
+
+    Stored-field conventions: ``payee``, ``nhif`` and ``nsitf`` are monthly;
+    ``pension`` and ``nhf`` are annual and are divided by 12.
     """
     cents = Decimal("0.01")
     aggregate = PayrollRunEntry.objects.filter(
@@ -267,10 +270,20 @@ def period_remittance_amounts(company: Any, run: Any) -> dict:
     return {
         "paye": _decimal(aggregate["payee"]).quantize(cents),
         "pension": (_decimal(aggregate["pension"]) / Decimal("12")).quantize(cents),
-        "nhf": _decimal(aggregate["nhf"]).quantize(cents),
+        "nhf": (_decimal(aggregate["nhf"]) / Decimal("12")).quantize(cents),
         "nhia": _decimal(aggregate["nhia"]).quantize(cents),
         "nsitf": _decimal(aggregate["nsitf"]).quantize(cents),
     }
+
+
+def _posted_amounts(company: Any, period: date, keys: tuple) -> Optional[dict]:
+    """Ledger amounts for a period once it has a locked run, else None."""
+    from payroll.services.payroll_settlement import accrued_amount, locked_runs_for
+
+    if not locked_runs_for(company, keys[0], period).exists():
+        return None
+    cents = Decimal("0.01")
+    return {key: accrued_amount(company, key, period).quantize(cents) for key in keys}
 
 
 def annual_itf_amount(company: Any) -> Decimal:
@@ -329,7 +342,14 @@ def compliance_obligations(company: Any, as_of: Optional[date] = None) -> list:
     for run in runs:
         period = _as_date(run.paydays)
         years.add(period.year)
-        amounts = period_remittance_amounts(company, run)
+        # Once a run for the period is locked, show exactly what was posted
+        # (and what marking it remitted will clear); until then, an estimate.
+        amounts = _posted_amounts(
+            company, period, ("paye", "pension", "nhf", "nhia", "nsitf")
+        )
+        estimated = amounts is None
+        if estimated:
+            amounts = period_remittance_amounts(company, run)
 
         # Pension's 7-working-day clock runs from the run's actual salary
         # payment date; when that wasn't recorded it falls back to the period
@@ -400,6 +420,7 @@ def compliance_obligations(company: Any, as_of: Optional[date] = None) -> list:
                     paid_on=run.payment_date,
                     anchor=anchor,
                     anchor_fallback=anchor_fallback,
+                    estimated=estimated,
                 )
             )
 
@@ -420,9 +441,10 @@ def compliance_obligations(company: Any, as_of: Optional[date] = None) -> list:
     # Annual ITF training levy for each year that has a run, gated on the
     # company's itf_applicable flag and on there being a real amount.
     if itf_applicable:
-        itf_amount = annual_itf_amount(company)
-        if itf_amount > 0:
-            for year in sorted(years):
+        for year in sorted(years):
+            posted = _posted_amounts(company, date(year, 1, 1), ("itf",))
+            itf_amount = posted["itf"] if posted else annual_itf_amount(company)
+            if itf_amount > 0:
                 obligations.append(
                     _build_obligation(
                         "itf",
@@ -432,6 +454,7 @@ def compliance_obligations(company: Any, as_of: Optional[date] = None) -> list:
                         records,
                         as_of,
                         "Mark remitted",
+                        estimated=posted is None,
                     )
                 )
 
@@ -522,6 +545,7 @@ def _build_obligation(
     paid_on: Optional[date] = None,
     anchor: Optional[date] = None,
     anchor_fallback: bool = False,
+    estimated: bool = False,
 ) -> dict:
     record = records.get((key, period))
     if record and record.remitted_on:
@@ -545,6 +569,9 @@ def _build_obligation(
         "paid_on": paid_on,
         "anchor": anchor,
         "anchor_fallback": anchor_fallback,
+        # True while no run for the period is locked: the amount comes from
+        # current pay configs, not the ledger.
+        "estimated": estimated,
         "penalty": (
             penalty_exposure(key, amount, due_date, as_of)
             if status == "overdue"

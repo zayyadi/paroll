@@ -247,7 +247,7 @@ def payslip_detail(request, id):
     pay_id_basic = payroll_record.basic if payroll_record else Decimal("0.00")
     pay_id_nhf = payroll_record.nhf if payroll_record else Decimal("0.00")
     pay_id_nsitf = (
-        (payroll_record.nsitf or Decimal("0.00")) / 12
+        (payroll_record.nsitf or Decimal("0.00"))
         if payroll_record
         else Decimal("0.00")
     )
