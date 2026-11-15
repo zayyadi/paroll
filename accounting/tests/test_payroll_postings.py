@@ -8,6 +8,7 @@ from django.test import TestCase
 from accounting.models import Account, Journal
 from accounting.utils import create_journal_with_entries
 from company.models import Company
+from payroll.test_helpers import approve_and_lock
 from payroll.models import (
     Allowance,
     Deduction,
@@ -124,8 +125,7 @@ class PayrollClosePostingTests(TestCase):
             is_active=True,
         )
         PayrollRunEntry.objects.create(payroll_run=run, payroll_entry=entry)
-        run.closed = True
-        run.save()
+        approve_and_lock(run)
 
         run_ct = ContentType.objects.get_for_model(PayrollRun)
         return Journal.objects.get(content_type=run_ct, object_id=run.pk), run
@@ -202,8 +202,7 @@ class PayrollClosePostingTests(TestCase):
 
         # Refresh to include allowance/deduction effects in netpay before close.
         entry.save()
-        run.closed = True
-        run.save()
+        approve_and_lock(run)
 
         run_ct = ContentType.objects.get_for_model(PayrollRun)
         journal = Journal.objects.get(content_type=run_ct, object_id=run.pk)
@@ -251,8 +250,7 @@ class PayrollClosePostingTests(TestCase):
         )
 
         entry.save()
-        run.closed = True
-        run.save()
+        approve_and_lock(run)
 
         run_ct = ContentType.objects.get_for_model(PayrollRun)
         journal = Journal.objects.get(content_type=run_ct, object_id=run.pk)

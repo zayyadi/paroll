@@ -75,18 +75,6 @@
                                 <span>{{ form.is_active.label }}</span>
                             </label>
                         </div>
-
-                        <div class="rounded-lg border border-warning-200 bg-warning-50 p-3">
-                            <label for="{{ form.closed.id_for_label }}" class="flex items-start gap-2 text-sm text-secondary-700 cursor-pointer">
-                                <span class="mt-0.5">{{ form.closed }}</span>
-                                <span>
-                                    {{ form.closed.label }}
-                                    {% if form.closed.help_text %}
-                                    <span class="block text-xs text-secondary-500 mt-1">{{ form.closed.help_text }}</span>
-                                    {% endif %}
-                                </span>
-                            </label>
-                        </div>
                     </div>
                 </div>
 

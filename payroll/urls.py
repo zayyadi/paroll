@@ -128,6 +128,10 @@ urlpatterns = [
         name="payday_create_new",
     ),  # New enhanced view with efficient employee selection
     path("pay-periods/<slug:slug>/", views.pay_period_detail, name="pay_period_detail"),
+    path("pay-periods/<slug:slug>/submit/", views.pay_period_submit, name="pay_period_submit"),
+    path("pay-periods/<slug:slug>/approve/", views.pay_period_approve, name="pay_period_approve"),
+    path("pay-periods/<slug:slug>/send-back/", views.pay_period_send_back, name="pay_period_send_back"),
+    path("pay-periods/<slug:slug>/lock/", views.pay_period_lock, name="pay_period_lock"),
     path(
         "pay-periods/<slug:slug>/update/",
         views.PayPeriodUpdateView.as_view(),

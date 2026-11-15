@@ -30,7 +30,7 @@ class BankPaymentTest(TestCase):
         self.employee.save()
         self.run = PayrollRun.objects.create(
             company=self.company, name="June 2026",
-            paydays=date(2026, 6, 1), closed=True,
+            paydays=date(2026, 6, 1), status=PayrollRun.Status.LOCKED,
         )
         self.entry = PayrollEntry.objects.create(
             company=self.company, pays=self.employee,

@@ -283,9 +283,30 @@ class PayrollRunSerializer(serializers.ModelSerializer):
             "paydays",
             "payment_date",
             "is_active",
+            "status",
             "closed",
+            "submitted_by",
+            "submitted_at",
+            "approved_by",
+            "approved_at",
+            "locked_by",
+            "locked_at",
         ]
-        read_only_fields = ["id", "company", "slug"]
+        # Lifecycle fields change only through pay_run_approval (see the
+        # viewset's close action); they are never writable here.
+        read_only_fields = [
+            "id",
+            "company",
+            "slug",
+            "status",
+            "closed",
+            "submitted_by",
+            "submitted_at",
+            "approved_by",
+            "approved_at",
+            "locked_by",
+            "locked_at",
+        ]
 
 
 class PayrollRunEntrySerializer(serializers.ModelSerializer):

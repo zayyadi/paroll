@@ -94,6 +94,22 @@ class PayPeriodUpdateView(
     def get_queryset(self):
         return PayrollRun.objects.filter(company=get_user_company(self.request.user))
 
+    def dispatch(self, request, *args, **kwargs):
+        # Once submitted, a run is frozen for review; send it back to edit it.
+        if request.user.is_authenticated:
+            run = self.get_queryset().filter(slug=kwargs.get("slug")).first()
+            if run is not None and run.status not in (
+                PayrollRun.Status.DRAFT,
+                PayrollRun.Status.CALCULATED,
+            ):
+                messages.error(
+                    request,
+                    f"This pay period is {run.get_status_display()} and can't be edited. "
+                    "Send it back for correction first.",
+                )
+                return redirect("payroll:pay_period_detail", slug=run.slug)
+        return super().dispatch(request, *args, **kwargs)
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.request.user
@@ -131,3 +147,86 @@ class PayPeriodDeleteView(
     def get_queryset(self):
         return PayrollRun.objects.filter(company=get_user_company(self.request.user))
 
+
+
+# --- Maker-checker approval (payroll.services.pay_run_approval) ---------------
+
+
+def _run_transition(request, slug, perm, action, success_message):
+    """POST-only wrapper: load the run in the user's company, call ``action``."""
+    if not request.user.has_perm(perm):
+        return HttpResponseForbidden("You do not have permission to do that.")
+    company = get_user_company(request.user)
+    run = get_object_or_404(PayrollRun, slug=slug, company=company)
+    try:
+        action(run)
+    except ValidationError as exc:
+        for message in exc.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, success_message(run))
+    return redirect("payroll:pay_period_detail", slug=run.slug)
+
+
+@login_required
+@require_POST
+def pay_period_submit(request, slug):
+    from payroll.services.pay_run_approval import submit_for_approval
+
+    return _run_transition(
+        request,
+        slug,
+        "payroll.change_payrollrun",
+        lambda run: submit_for_approval(run, request.user),
+        lambda run: "Pay period submitted for approval.",
+    )
+
+
+@login_required
+@require_POST
+def pay_period_approve(request, slug):
+    from payroll.services.pay_run_approval import approve
+
+    return _run_transition(
+        request,
+        slug,
+        "payroll.approve_payrollrun",
+        lambda run: approve(
+            run, request.user, override_reason=request.POST.get("override_reason", "")
+        ),
+        lambda run: "Pay period approved. Lock it to post the journal.",
+    )
+
+
+@login_required
+@require_POST
+def pay_period_send_back(request, slug):
+    from payroll.services.pay_run_approval import send_back
+
+    return _run_transition(
+        request,
+        slug,
+        "payroll.approve_payrollrun",
+        lambda run: send_back(run, request.user, reason=request.POST.get("reason", "")),
+        lambda run: "Pay period sent back for correction.",
+    )
+
+
+@login_required
+@require_POST
+def pay_period_lock(request, slug):
+    from payroll.services.pay_run_approval import lock_and_post
+
+    def _message(run):
+        txn = _get_payroll_close_journal_transaction_number(run)
+        if txn:
+            return f"Pay period locked and posted to the ledger (Journal: {txn})."
+        return "Pay period locked."
+
+    return _run_transition(
+        request,
+        slug,
+        "payroll.approve_payrollrun",
+        lambda run: lock_and_post(run, request.user),
+        _message,
+    )

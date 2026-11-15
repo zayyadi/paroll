@@ -14,6 +14,7 @@ from django.test import TestCase
 
 from accounting.models import Journal
 from company.models import Company
+from payroll.test_helpers import approve_and_lock
 from payroll.models import CompanyPayrollSetting, EmployeeProfile, Payroll, PayrollEntry, PayrollRun, PayrollRunEntry
 
 
@@ -58,8 +59,7 @@ class EmployeePensionWithheldFromNetPayTests(TestCase):
         PayrollRunEntry.objects.create(payroll_run=run, payroll_entry=self.entry)
         run.refresh_from_db()
 
-        run.closed = True
-        run.save(update_fields=["closed"])
+        approve_and_lock(run)
 
         journal = Journal.objects.get(company=self.company, description__startswith="Payroll for period:")
         lines = {}

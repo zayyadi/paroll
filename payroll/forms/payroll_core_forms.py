@@ -75,11 +75,8 @@ class PayrollRunForm(forms.ModelForm):
         required=False,  # M2M fields are often not required for the initial save
     )
     is_active = forms.BooleanField(label="Is Active?", required=False)
-    closed = forms.BooleanField(
-        label="Is Closed for Editing?",
-        required=False,
-        help_text="If checked, this pay period cannot be edited further.",
-    )
+    # No `closed` field: a run is locked only by Submit → Approve → Lock
+    # (payroll.services.pay_run_approval).
 
     class Meta:
         model = models.PayrollRun
@@ -90,7 +87,6 @@ class PayrollRunForm(forms.ModelForm):
             "payment_date",
             "payroll_payday",
             "is_active",
-            "closed",
         )
         # The MonthField for 'paydays' should render its own widget.
         # You can add custom widgets here if needed for other fields.
@@ -128,27 +124,15 @@ class PayrollRunForm(forms.ModelForm):
         self.fields["name"].widget.attrs["class"] = input_classes
         self.fields["paydays"].widget.attrs["class"] = input_classes
         self.fields["is_active"].widget.attrs["class"] = checkbox_classes
-        self.fields["closed"].widget.attrs["class"] = checkbox_classes
 
     def save(self, commit=True):
         obj = super().save(commit=False)
-        requested_closed = bool(self.cleaned_data.get("closed", False))
-        is_new = obj.pk is None
-
-        # For newly-created payroll runs, defer closure until after M2M entries
-        # are persisted so close-trigger posting can see linked payroll entries.
-        if is_new and requested_closed:
-            obj.closed = False
-
         company = get_user_company(self.user)
         if company and not obj.company_id:
             obj.company = company
         if commit:
             obj.save()
             self.save_m2m()
-            if is_new and requested_closed:
-                obj.closed = True
-                obj.save(update_fields=["closed"])
         return obj
 
     def clean_payroll_payday(self):
@@ -213,15 +197,6 @@ class PayrollRunCreateForm(forms.Form):
     )
     is_active = forms.BooleanField(
         label="Mark as Active",
-        required=False,
-        widget=forms.CheckboxInput(
-            attrs={
-                "class": "h-4 w-4 text-primary-600 border-secondary-300 rounded focus:ring-primary-500"
-            }
-        ),
-    )
-    closed = forms.BooleanField(
-        label="Close for Editing",
         required=False,
         widget=forms.CheckboxInput(
             attrs={
@@ -296,7 +271,6 @@ class PayrollRunCreateForm(forms.Form):
         """Create PayrollRun instance and related PayrollEntry/PayrollRunEntry entries."""
         from payroll.models import PayrollRun, PayrollEntry, PayrollRunEntry, EmployeeProfile
 
-        requested_closed = bool(self.cleaned_data.get("closed", False))
         company = get_user_company(self.user)
 
         # Create the PayrollRun instance
@@ -330,10 +304,6 @@ class PayrollRunCreateForm(forms.Form):
                 status="active",
             )
             PayrollRunEntry.objects.create(payroll_run=payt, payroll_entry=payvar)
-
-        if requested_closed:
-            payt.closed = True
-            payt.save(update_fields=["closed"])
 
         payt._skipped_employee_reasons = skipped_employees
         return payt

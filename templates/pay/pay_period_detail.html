@@ -14,7 +14,7 @@
                 <p class="text-lg text-gray-600">{{ pay_period.paydays|date:"F Y" }}</p>
             </div>
             <div class="mt-4 md:mt-0 space-x-3">
-                {% if perms.payroll.change_payrollrun and not pay_period.closed %}
+                {% if perms.payroll.change_payrollrun and pay_period.status == "draft" or perms.payroll.change_payrollrun and pay_period.status == "calculated" %}
                 <a href="{% url 'payroll:pay_period_update' pay_period.slug %}" class="bg-blue-500 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition duration-150 ease-in-out">
                     <i data-lucide="edit-3" class="inline-block mr-1 h-5 w-5"></i> Edit
                 </a>
@@ -52,10 +52,67 @@
                 </p>
             </div>
             <div>
+                <h3 class="text-sm font-medium text-gray-500">Approval</h3>
+                <p class="mt-1 text-lg text-gray-900">
+                    <span class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">{{ pay_period.get_status_display }}</span>
+                </p>
+                <dl class="mt-2 text-sm text-gray-600 space-y-1">
+                    {% if pay_period.submitted_by %}<div>Submitted by {{ pay_period.submitted_by.get_full_name|default:pay_period.submitted_by.email }} · {{ pay_period.submitted_at|date:"j M Y, H:i" }}</div>{% endif %}
+                    {% if pay_period.approved_by %}<div>Approved by {{ pay_period.approved_by.get_full_name|default:pay_period.approved_by.email }} · {{ pay_period.approved_at|date:"j M Y, H:i" }}</div>{% endif %}
+                    {% if pay_period.approval_override_reason %}<div class="text-yellow-800">Self-approved by owner: “{{ pay_period.approval_override_reason }}”</div>{% endif %}
+                    {% if pay_period.locked_by %}<div>Locked by {{ pay_period.locked_by.get_full_name|default:pay_period.locked_by.email }} · {{ pay_period.locked_at|date:"j M Y, H:i" }}</div>{% endif %}
+                </dl>
+            </div>
+            <div>
                 <h3 class="text-sm font-medium text-gray-500">Slug</h3>
                 <p class="mt-1 text-lg text-gray-900">{{ pay_period.slug }}</p>
             </div>
         </div>
+
+        {% if pay_period.status != "locked" and pay_period.status != "paid" %}
+        <div class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <h2 class="text-base font-semibold text-gray-800 mb-3">Approval</h2>
+            <div class="flex flex-wrap items-start gap-3">
+                {% if pay_period.status == "draft" or pay_period.status == "calculated" %}
+                    {% if perms.payroll.change_payrollrun %}
+                    <form method="post" action="{% url 'payroll:pay_period_submit' pay_period.slug %}">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg">Submit for approval</button>
+                    </form>
+                    {% endif %}
+                {% elif pay_period.status == "reviewed" %}
+                    {% if perms.payroll.approve_payrollrun %}
+                    <form method="post" action="{% url 'payroll:pay_period_approve' pay_period.slug %}" class="flex flex-wrap items-start gap-2">
+                        {% csrf_token %}
+                        {% if pay_period.submitted_by_id == request.user.id %}
+                        <label class="block text-sm text-gray-700">
+                            You submitted this run. Only the company owner can approve it themselves, with a reason:
+                            <input type="text" name="override_reason" required class="mt-1 block w-72 rounded border-gray-300 text-sm" placeholder="e.g. Sole payroll admin">
+                        </label>
+                        {% endif %}
+                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg">Approve</button>
+                    </form>
+                    {% endif %}
+                {% elif pay_period.status == "approved" %}
+                    {% if perms.payroll.approve_payrollrun %}
+                    <form method="post" action="{% url 'payroll:pay_period_lock' pay_period.slug %}">
+                        {% csrf_token %}
+                        <button type="submit" class="bg-green-700 hover:bg-green-800 text-white font-semibold py-2 px-4 rounded-lg">Lock &amp; post to ledger</button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+                {% if pay_period.status == "reviewed" or pay_period.status == "approved" %}
+                    {% if perms.payroll.approve_payrollrun %}
+                    <form method="post" action="{% url 'payroll:pay_period_send_back' pay_period.slug %}" class="flex flex-wrap items-start gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="reason" class="block w-64 rounded border-gray-300 text-sm" placeholder="Reason for sending back">
+                        <button type="submit" class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 rounded-lg">Send back</button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
 
         <div class="mt-8">
             <h2 class="text-xl font-semibold text-gray-700 mb-4">Employees in this Pay Period ({{ payday_entries.count }})</h2>

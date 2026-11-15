@@ -265,19 +265,6 @@
                         {% if form.is_active.errors %}
                         <p class="mt-1 text-sm text-danger-600">{{ form.is_active.errors|striptags }}</p>
                         {% endif %}
-
-                        <!-- Closed -->
-                        <div class="flex items-center">
-                            <input 
-                                type="checkbox" 
-                                id="{{ form.closed.id_for_label }}"
-                                name="{{ form.closed.name }}"
-                                class="h-4 w-4 text-primary-600 border-secondary-300 rounded focus:ring-primary-500"
-                            >
-                            <label for="{{ form.closed.id_for_label }}" class="ml-2 text-sm text-secondary-700">
-                                Close for Editing
-                            </label>
-                        </div>
                     </div>
                 </div>
 

@@ -2,6 +2,7 @@ from decimal import Decimal
 import uuid
 import logging
 
+from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ValidationError
@@ -1159,12 +1160,44 @@ class PayrollRun(models.Model):
         db_index=True,
         help_text="Payroll lifecycle: Draft → Calculated → Reviewed → Approved → Locked → Paid.",
     )
+    # Maker-checker trail. Set only by payroll.services.pay_run_approval.
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="submitted_payroll_runs",
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_payroll_runs",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approval_override_reason = models.TextField(
+        blank=True,
+        help_text="Why the company owner approved a run they submitted themselves.",
+    )
+    locked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="locked_payroll_runs",
+    )
+    locked_at = models.DateTimeField(null=True, blank=True)
     objects = PayManager()
     all_objects = models.Manager()
 
     class Meta:
         verbose_name_plural = "Payroll Runs"
         unique_together = (("company", "name"), ("company", "slug"))
+        permissions = [
+            ("approve_payrollrun", "Can approve, send back and lock payroll runs"),
+        ]
 
     def get_absolute_url(self):
         from django.urls import reverse
@@ -1247,12 +1280,15 @@ class PayrollRun(models.Model):
             else:
                 self.slug = slugify(f"pay-period-{uuid.uuid4().hex[:8]}")
 
-        # Keep legacy `closed` flag in sync with lifecycle status.
+        # `closed` is derived from status. Flipping it directly used to lock a
+        # Draft run and post its journal with no review or approval, so it is
+        # refused: lock through payroll.services.pay_run_approval.
         if self.status in (self.Status.LOCKED, self.Status.PAID):
             self.closed = True
-        elif self.closed and self.status == self.Status.DRAFT:
-            # Old UI flips `closed` directly; map it to LOCKED for auditability.
-            self.status = self.Status.LOCKED
+        elif self.closed:
+            raise ValidationError(
+                "A payroll run can only be closed by approving and locking it."
+            )
 
         update_fields = kwargs.get("update_fields")
         if self.pk:

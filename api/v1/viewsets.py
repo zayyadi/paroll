@@ -202,15 +202,25 @@ class PayrollRunViewSet(TenantScopedModelViewSet):
 
     @action(detail=True, methods=["post"])
     def close(self, request, pk=None):
-        payroll_run = self.get_object()
-        if payroll_run.closed:
+        """Lock an Approved run and post its journal."""
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from payroll.services.pay_run_approval import lock_and_post
+
+        if not request.user.has_perm("payroll.approve_payrollrun"):
             return Response(
-                {"detail": "Payroll run is already closed."},
+                {"detail": "You do not have permission to lock payroll runs."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        payroll_run = self.get_object()
+        try:
+            lock_and_post(payroll_run, request.user)
+        except DjangoValidationError as exc:
+            return Response(
+                {"detail": " ".join(exc.messages)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        payroll_run.closed = True
-        payroll_run.save(update_fields=["closed"])
-        return Response({"detail": "Payroll run closed successfully."})
+        return Response({"detail": "Payroll run locked and posted to the ledger."})
 
 
 class PayrollRunEntryViewSet(TenantScopedModelViewSet):
