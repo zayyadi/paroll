@@ -70,6 +70,7 @@ def setup_groups_and_permissions():
             "change_payrollrun",
             "delete_payrollrun",
             "view_payrollrun",
+            "approve_payrollrun",
         ],
         IOU: ["add_iou", "change_iou", "delete_iou", "view_iou"],
         Allowance: [
