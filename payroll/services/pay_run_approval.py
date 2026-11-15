@@ -25,6 +25,7 @@ from django.utils import timezone
 from company.models import CompanyMembership
 from payroll.models import PayrollRun
 from payroll.models.utils import AuditTrail
+from payroll.services.payslips import queue_payslip_emails
 
 Status = PayrollRun.Status
 
@@ -173,5 +174,8 @@ def lock_and_post(run: PayrollRun, user: Any) -> PayrollRun:
             update_fields=["status", "closed", "locked_by", "locked_at"],
         )
         _audit(fresh, user, "PAYROLL_RUN_LOCKED")
+        # Employees only receive payslips for approved, posted pay; the job is
+        # enqueued after commit, so a failed lock sends nothing.
+        queue_payslip_emails(fresh)
     _sync(run, fresh)
     return run

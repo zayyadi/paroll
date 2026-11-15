@@ -155,6 +155,36 @@ class PayRunApprovalServiceTests(PayRunApprovalTestBase):
             approval.submit_for_approval(empty, self.preparer)
 
 
+class PayslipEmailOnLockTests(PayRunApprovalTestBase):
+    """Employees get payslips only once the run is approved and locked."""
+
+    def email_jobs(self):
+        from payroll.models import PayslipEmailJob
+
+        return PayslipEmailJob.objects.filter(payroll_run=self.run)
+
+    def test_no_payslip_emails_before_lock(self):
+        from unittest.mock import patch
+
+        with patch("payroll.models.payroll.PayslipEmailJob.enqueue") as enqueue:
+            with self.captureOnCommitCallbacks(execute=True):
+                approval.submit_for_approval(self.run, self.preparer)
+                approval.approve(self.run, self.approver)
+        self.assertEqual(self.email_jobs().count(), 0)
+        enqueue.assert_not_called()
+
+    def test_lock_queues_payslip_emails_once_after_commit(self):
+        from unittest.mock import patch
+
+        approval.submit_for_approval(self.run, self.preparer)
+        approval.approve(self.run, self.approver)
+        with patch("payroll.models.payroll.PayslipEmailJob.enqueue") as enqueue:
+            with self.captureOnCommitCallbacks(execute=True):
+                approval.lock_and_post(self.run, self.approver)
+        self.assertEqual(self.email_jobs().count(), 1)
+        enqueue.assert_called_once_with()
+
+
 class PayRunLockBackDoorTests(PayRunApprovalTestBase):
     def test_setting_closed_directly_is_refused_and_posts_nothing(self):
         self.run.closed = True

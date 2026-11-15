@@ -220,8 +220,11 @@ def pay_period_lock(request, slug):
     def _message(run):
         txn = _get_payroll_close_journal_transaction_number(run)
         if txn:
-            return f"Pay period locked and posted to the ledger (Journal: {txn})."
-        return "Pay period locked."
+            return (
+                f"Pay period locked and posted to the ledger (Journal: {txn}). "
+                "Payslip emails are being sent in the background."
+            )
+        return "Pay period locked. Payslip emails are being sent in the background."
 
     return _run_transition(
         request,

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from payroll.models import PayrollRunEntry
+from django.db import transaction
+
+from payroll.models import PayrollRun, PayrollRunEntry, PayslipEmailJob
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -42,3 +44,19 @@ def resolve_payslip_run_entry(identifier: int) -> PayrollRunEntry | None:
         .first()
     )
     return payslip
+
+
+def queue_payslip_emails(payroll_run: PayrollRun) -> PayslipEmailJob | None:
+    """
+    Queue payslip email delivery for after the current transaction commits.
+
+    Called when a run is locked (payroll.services.pay_run_approval), so
+    employees only receive payslips for approved pay. PDF rendering and SMTP
+    delivery happen in Celery.
+    """
+    if not payroll_run or not getattr(payroll_run, "pk", None):
+        return None
+
+    job = PayslipEmailJob.objects.create(payroll_run=payroll_run)
+    transaction.on_commit(lambda: job.enqueue())
+    return job
