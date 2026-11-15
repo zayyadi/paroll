@@ -305,6 +305,8 @@ def payslip_detail(request, id):
         "pay_id_nhf": pay_id_nhf,
         "pay_id_nsitf": pay_id_nsitf,
         "pay_id_payee": pay_id_payee,
+        # Combined employee + employer pension; the payslip's employee line
+        # comes from breakdown.deductions.pension.
         "pay_id_pension": pay_id_pension,
         "pay_id_gross": pay_id_gross,
         "pay_id_net": pay_id_net,
@@ -312,6 +314,7 @@ def payslip_detail(request, id):
         "pay_id_transport": pay_id_transport,
         "pay_id_taxable": pay_id_taxable,
         "pay_id_water_rate": pay_id_water,
+        "breakdown": pay_id.payroll_entry.payslip_breakdown,
         "iou_deductions": iou_deductions,
         "iou_deduction_total": iou_deduction_total,
         "is_auditor": is_auditor(request.user),  # Add auditor flag for template

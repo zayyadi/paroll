@@ -20,7 +20,7 @@ PayrollEntry.get_netpay, and monthly_cost_breakdown to delegate here.
 """
 
 from decimal import Decimal
-from typing import Union
+from typing import Any, Union
 
 Numeric = Union[int, float, str, Decimal, None]
 
@@ -76,4 +76,62 @@ def monthly_net_pay(
         "allowances_monthly": allowances_monthly,
         "deductions_monthly": deductions_monthly,
         "net": net,
+    }
+
+
+def payslip_breakdown(payroll_entry: Any) -> dict:
+    """
+    Every figure a payslip shows for one PayrollEntry, computed once in Python.
+
+    Templates must render these values rather than doing arithmetic with
+    filters, so that gross_for_period − total_deductions == net_pay always.
+    Annual config fields are divided by 12 here and nowhere else.
+    """
+    cents = Decimal("0.01")
+    config = getattr(payroll_entry.pays, "employee_pay", None)
+
+    def annual(field: str) -> Decimal:
+        return _d(getattr(config, field, 0) if config is not None else 0)
+
+    allowances = _d(payroll_entry.calc_allowance)
+    iou = _d(payroll_entry.calc_iou_deduction)
+    other = _d(payroll_entry.calc_standard_deduction)
+
+    base = monthly_net_pay(
+        gross_annual=annual("gross_income"),
+        employee_health_annual=annual("employee_health"),
+        nhf_annual=annual("nhf"),
+        pension_employee_annual=annual("pension_employee"),
+        payee_monthly=annual("payee"),
+        water_monthly=annual("water_rate"),
+        allowances_monthly=allowances,
+        deductions_monthly=iou + other,
+    )
+
+    earnings = {
+        "basic": annual("basic") / Decimal(12),
+        "housing": annual("housing") / Decimal(12),
+        "transport": annual("transport") / Decimal(12),
+        "allowances": allowances,
+    }
+    deductions = {
+        "pension": base["monthly_pension"],
+        "nhf": base["monthly_nhf"],
+        "health": base["monthly_health"],
+        "paye": base["payee_monthly"],
+        "water": base["water_monthly"],
+        "iou": iou,
+        "other": other,
+    }
+    earnings = {k: v.quantize(cents) for k, v in earnings.items()}
+    deductions = {k: v.quantize(cents) for k, v in deductions.items()}
+    gross_for_period = (base["monthly_gross"] + allowances).quantize(cents)
+    total_deductions = sum(deductions.values(), Decimal("0.00"))
+
+    return {
+        "earnings": earnings,
+        "deductions": deductions,
+        "gross_for_period": gross_for_period,
+        "total_deductions": total_deductions,
+        "net_pay": gross_for_period - total_deductions,
     }

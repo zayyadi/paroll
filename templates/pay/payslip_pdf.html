@@ -225,23 +225,23 @@
         <tbody>
           <tr>
             <td>Basic Salary</td>
-            <td class="money">{{ payroll.pays.employee_pay.basic|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.earnings.basic|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Transport</td>
-            <td class="money">{{ payroll.pays.employee_pay.transport|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.earnings.transport|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Housing</td>
-            <td class="money">{{ payroll.pays.employee_pay.housing|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.earnings.housing|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Other Allowances</td>
-            <td class="money">{{ payroll.calc_allowance|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.earnings.allowances|floatformat:2|intcomma }}</td>
           </tr>
           <tr class="total-row">
             <td>Gross for Period</td>
-            <td class="money">{{ payroll.pays.employee_pay.gross_income|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.gross_for_period|floatformat:2|intcomma }}</td>
           </tr>
         </tbody>
       </table>
@@ -258,37 +258,35 @@
         <tbody>
           <tr>
             <td>Employee Pension</td>
-            <td class="money">{{ payroll.pays.employee_pay.pension_employee|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.pension|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>NHF</td>
-            <td class="money">{{ payroll.pays.employee_pay.nhf|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.nhf|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Health Insurance</td>
-            <td class="money">{{ payroll.pays.employee_pay.employee_health|div:12|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.health|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>PAYE Tax</td>
-            <td class="money">{{ payroll.pays.employee_pay.payee|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.paye|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Water Rate</td>
-            <td class="money">{{ payroll.pays.employee_pay.water_rate|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.water|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>IOU Deductions</td>
-            <td class="money">{{ payroll.calc_iou_deduction|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.iou|floatformat:2|intcomma }}</td>
           </tr>
           <tr>
             <td>Other Deductions</td>
-            <td class="money">{{ payroll.calc_standard_deduction|floatformat:2|intcomma }}</td>
+            <td class="money">{{ payroll.payslip_breakdown.deductions.other|floatformat:2|intcomma }}</td>
           </tr>
           <tr class="total-row">
             <td>Total Deductions</td>
-            {% with pension_monthly=payroll.pays.employee_pay.pension_employee|div:12 nhf_monthly=payroll.pays.employee_pay.nhf|div:12 health_monthly=payroll.pays.employee_pay.employee_health|div:12 %}
-            <td class="money">{{ pension_monthly|add:nhf_monthly|add:health_monthly|add:payroll.pays.employee_pay.payee|add:payroll.pays.employee_pay.water_rate|add:payroll.calc_deduction|floatformat:2|intcomma }}</td>
-            {% endwith %}
+            <td class="money">{{ payroll.payslip_breakdown.total_deductions|floatformat:2|intcomma }}</td>
           </tr>
         </tbody>
       </table>

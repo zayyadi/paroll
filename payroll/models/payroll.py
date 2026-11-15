@@ -873,6 +873,16 @@ class PayrollEntry(models.Model):
         self.pays = value
 
     @property
+    def payslip_breakdown(self):
+        """Payslip figures (earnings, deductions, totals) for this period."""
+        cached = getattr(self, "_payslip_breakdown", None)
+        if cached is None:
+            from payroll.services.payroll_calc import payslip_breakdown
+
+            cached = self._payslip_breakdown = payslip_breakdown(self)
+        return cached
+
+    @property
     def calc_allowance(self):
         if not self.pk:
             return Decimal(0)
