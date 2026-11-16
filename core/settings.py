@@ -799,6 +799,25 @@ SITE_DESCRIPTION = "SITE_DESCRIPTION"
 
 SITE_LOGO = os.getenv("SITE_LOGO", APP_LOGO_URL)
 
+def _admin_user_avatar(user):
+    """Admin avatar: the user's employee photo, else Jazzmin's placeholder.
+
+    Jazzmin only reads a plain attribute or calls a function, so the photo,
+    which lives on the related EmployeeProfile, needs this lookup."""
+    from django.templatetags.static import static
+
+    try:
+        photo = user.employee_user.photo
+    except Exception:  # no EmployeeProfile for this user
+        photo = None
+    if photo and photo.name and photo.name != "default.png":
+        try:
+            return photo.url
+        except ValueError:
+            pass
+    return static("vendor/adminlte/img/user2-160x160.jpg")
+
+
 JAZZMIN_SETTINGS = {
     "site_title": f"{APP_NAME} Admin",
     "site_header": APP_NAME,
@@ -810,16 +829,16 @@ JAZZMIN_SETTINGS = {
     "site_icon": APP_LOGO_PATH,
     "welcome_sign": f"Welcome to {APP_NAME} Admin",
     "copyright": APP_NAME,
-    "search_model": "auth.User",
-    "user_avatar": "employee_user.photo",
+    "search_model": "users.CustomUser",
+    "user_avatar": _admin_user_avatar,
     "topmenu_links": [
-        {"name": "Home", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "Home", "url": "admin:index", "permissions": ["users.view_customuser"]},
         {
             "name": "Support",
             "url": "https://github.com/farridav/django-jazzmin/issues",
             "new_window": True,
         },
-        {"model": "auth.User"},
+        {"model": "users.CustomUser"},
     ],
     "usermenu_links": [
         {
@@ -827,13 +846,14 @@ JAZZMIN_SETTINGS = {
             "url": "https://github.com/farridav/django-jazzmin/issues",
             "new_window": True,
         },
-        {"model": "auth.User"},
+        {"model": "users.CustomUser"},
     ],
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": [],
     "hide_models": [],
     "order_with_respect_to": [
+        "users",
         "auth",
         "payroll",
         "payroll.EmployeeProfile",
@@ -848,7 +868,7 @@ JAZZMIN_SETTINGS = {
     ],
     "icons": {
         "auth": "fas fa-users-cog",
-        "auth.user": "fas fa-user",
+        "users.customuser": "fas fa-user",
         "auth.Group": "fas fa-users",
         "payroll.EmployeeProfile": "fas fa-user-tie",
         "payroll.Payroll": "fas fa-money-check-alt",
@@ -869,7 +889,7 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": True,
     "changeform_format": "horizontal_tabs",
     "changeform_format_overrides": {
-        "auth.user": "collapsible",
+        "users.customuser": "collapsible",
         "auth.group": "vertical_tabs",
     },
 }

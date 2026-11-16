@@ -502,3 +502,29 @@ class GoogleSSOTests(TestCase):
     def test_login_page_hides_google_when_not_configured(self):
         response = self.client.get(reverse("users:login"))
         self.assertNotContains(response, "Sign in with Google")
+
+
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+class JazzminAdminConfigTests(TestCase):
+    """The admin theme must point at CustomUser, not Django's default auth.User."""
+
+    def setUp(self):
+        self.company = Company.objects.create(name="Admin Theme Co")
+        self.user = get_user_model().objects.create_superuser(
+            email="admin-theme@example.com",
+            password="StrongPass123!",
+            company=self.company,
+            active_company=self.company,
+        )
+        self.client.force_login(self.user)
+
+    def test_admin_pages_render_without_jazzmin_warnings(self):
+        with self.assertNoLogs("jazzmin", level="WARNING"):
+            for url in ["/admin/", "/admin/users/customuser/"]:
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_avatar_falls_back_to_placeholder_without_photo(self):
+        from django.conf import settings
+
+        avatar = settings.JAZZMIN_SETTINGS["user_avatar"](self.user)
+        self.assertTrue(avatar.endswith("user2-160x160.jpg"))
