@@ -379,3 +379,124 @@ class UserRouteHardeningTests(TestCase):
             },
         )
         self.assertRedirects(response, reverse("users:password"))
+
+
+GOOGLE_SSO_SETTINGS = {
+    "SOCIAL_AUTH_GOOGLE_OAUTH2_KEY": "test-client-id",
+    "SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET": "test-client-secret",
+    "GOOGLE_SSO_ENABLED": True,
+    "SOCIAL_AUTH_REDIRECT_IS_HTTPS": False,
+    "MULTI_COMPANY_MEMBERSHIP_ENABLED": False,
+    "CACHES": {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+}
+
+
+@override_settings(**GOOGLE_SSO_SETTINGS)
+class GoogleSSOTests(TestCase):
+    """Drive the real /oauth/ begin -> complete flow with Google's HTTP calls stubbed."""
+
+    def setUp(self):
+        self.company = Company.objects.create(name="Google SSO Co")
+        self.user = get_user_model().objects.create_user(
+            email="ada@example.com",
+            first_name="Ada",
+            last_name="Lovelace",
+            password="StrongPass123!",
+            company=self.company,
+            active_company=self.company,
+            is_active=True,
+        )
+
+    def _google_sign_in(self, email="ada@example.com", verified=True, sub="google-uid-1", next_url=None):
+        begin = reverse("social:begin", args=["google-oauth2"])
+        if next_url:
+            begin += f"?next={next_url}"
+        response = self.client.get(begin)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("accounts.google.com", response["Location"])
+        state = self.client.session["google-oauth2_state"]
+
+        profile = {
+            "sub": sub,
+            "email": email,
+            "email_verified": verified,
+            "given_name": "Someone",
+            "family_name": "Else",
+        }
+        with patch(
+            "social_core.backends.google.GoogleOAuth2.request_access_token",
+            return_value={"access_token": "token", "expires_in": 3600},
+        ), patch(
+            "social_core.backends.google.GoogleOAuth2.user_data",
+            return_value=profile,
+        ):
+            return self.client.get(
+                reverse("social:complete", args=["google-oauth2"]),
+                {"state": state, "code": "auth-code"},
+            )
+
+    def _session_user_id(self):
+        return self.client.session.get("_auth_user_id")
+
+    def test_existing_user_signs_in_and_is_linked(self):
+        response = self._google_sign_in()
+        self.assertRedirects(response, reverse("payroll:index"), fetch_redirect_response=False)
+        self.assertEqual(self._session_user_id(), str(self.user.pk))
+        self.assertTrue(self.user.social_auth.filter(provider="google-oauth2", uid="google-uid-1").exists())
+
+    def test_email_match_is_case_insensitive(self):
+        self._google_sign_in(email="ADA@Example.com")
+        self.assertEqual(self._session_user_id(), str(self.user.pk))
+
+    def test_sign_in_does_not_overwrite_profile_names(self):
+        self._google_sign_in()
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.first_name, self.user.last_name), ("Ada", "Lovelace"))
+
+    def test_unknown_email_is_refused_and_no_user_created(self):
+        before = get_user_model().objects.count()
+        response = self._google_sign_in(email="stranger@example.com")
+        self.assertRedirects(response, reverse("users:login"), fetch_redirect_response=False)
+        self.assertIsNone(self._session_user_id())
+        self.assertEqual(get_user_model().objects.count(), before)
+
+    def test_unverified_google_email_is_refused(self):
+        response = self._google_sign_in(verified=False)
+        self.assertRedirects(response, reverse("users:login"), fetch_redirect_response=False)
+        self.assertIsNone(self._session_user_id())
+        self.assertFalse(self.user.social_auth.exists())
+
+    def test_inactive_user_is_refused(self):
+        self.user.is_active = False
+        self.user.save(update_fields=["is_active"])
+        self._google_sign_in()
+        self.assertIsNone(self._session_user_id())
+
+    def test_user_without_active_company_is_refused(self):
+        self.company.is_active = False
+        self.company.save(update_fields=["is_active"])
+        response = self._google_sign_in()
+        self.assertRedirects(response, reverse("users:login"), fetch_redirect_response=False)
+        self.assertIsNone(self._session_user_id())
+
+    @override_settings(SOCIAL_AUTH_GOOGLE_OAUTH2_WHITELISTED_DOMAINS=["acme.ng"])
+    def test_domain_allow_list_refuses_other_domains(self):
+        self._google_sign_in()
+        self.assertIsNone(self._session_user_id())
+
+    def test_safe_next_url_is_honoured(self):
+        response = self._google_sign_in(next_url="/users/settings")
+        self.assertRedirects(response, "/users/settings", fetch_redirect_response=False)
+
+    def test_external_next_url_is_ignored(self):
+        response = self._google_sign_in(next_url="https://evil.example/steal")
+        self.assertRedirects(response, reverse("payroll:index"), fetch_redirect_response=False)
+
+    def test_login_page_links_straight_to_google(self):
+        response = self.client.get(reverse("users:login"))
+        self.assertContains(response, reverse("social:begin", args=["google-oauth2"]))
+
+    @override_settings(GOOGLE_SSO_ENABLED=False)
+    def test_login_page_hides_google_when_not_configured(self):
+        response = self.client.get(reverse("users:login"))
+        self.assertNotContains(response, "Sign in with Google")

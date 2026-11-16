@@ -8,7 +8,27 @@
 <div class="bg-white shadow-xl rounded-2xl p-8 md:p-10 space-y-6">
     <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Account Settings</h2>
 
+    {% if google_sso_enabled or google_login %}
     <div class="space-y-4">
+        <h3 class="text-lg font-semibold text-gray-700">Google</h3>
+        {% if google_login %}
+            <p class="text-sm text-gray-600">Your Google account is connected.</p>
+            {% if can_disconnect %}
+            <form method="post" action="{% url 'social:disconnect_individual' 'google-oauth2' google_login.id %}">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Disconnect from Google</button>
+            </form>
+            {% else %}
+            <button type="button" disabled class="px-4 py-2 text-sm font-medium text-gray-400 bg-gray-200 rounded-lg cursor-not-allowed">Disconnect from Google</button>
+            <p class="text-xs text-red-600 mt-1">You must <a href="{% url 'users:password' %}" class="hover:underline">define a password</a> for your account before disconnecting from Google.</p>
+            {% endif %}
+        {% else %}
+            <a href="{% url 'social:begin' 'google-oauth2' %}" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Connect to Google</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="border-t border-gray-200 pt-4 mt-4 space-y-4">
         <h3 class="text-lg font-semibold text-gray-700">GitHub</h3>
         {% if github_login %}
             <p class="text-sm text-gray-600">Connected as <a href="https://github.com/{{ github_login.extra_data.login }}/" target="_blank" class="text-blue-600 hover:underline">{{ github_login.extra_data.login }}</a></p>

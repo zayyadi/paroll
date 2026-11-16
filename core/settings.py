@@ -154,6 +154,7 @@ else:
 
 AUTHENTICATION_BACKENDS = (
     "django.contrib.auth.backends.ModelBackend",
+    "social_core.backends.google.GoogleOAuth2",
     "social_core.backends.github.GithubOAuth2",
     "social_core.backends.twitter.TwitterOAuth",
     "social_core.backends.facebook.FacebookOAuth2",
@@ -265,24 +266,56 @@ LOGIN_URL = "users:login"
 
 LOGOUT_URL = "users:logout"
 
-SOCIAL_AUTH_LOGIN_ERROR_URL = "users:settings"
+# Failed social sign-ins land on the login page with the reason as a message.
+SOCIAL_AUTH_LOGIN_ERROR_URL = "users:login"
 
 SOCIAL_AUTH_LOGIN_REDIRECT_URL = "payroll:index"
 
 SOCIAL_AUTH_RAISE_EXCEPTIONS = False
 
+SOCIAL_AUTH_URL_NAMESPACE = "social"
+
+# Behind the Nginx TLS proxy, build https:// callback URLs for providers.
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = env_bool("SOCIAL_AUTH_REDIRECT_IS_HTTPS", not DEBUG)
+
 SOCIAL_AUTH_GITHUB_KEY = os.environ.get("client_id")
 
 SOCIAL_AUTH_GITHUB_SECRET = os.environ.get("client_secret")
 
+# Google SSO. Authorised redirect URI in Google Cloud Console:
+#   https://<your-domain>/oauth/complete/google-oauth2/
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.environ.get("GOOGLE_OAUTH2_CLIENT_ID", "")
+
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.environ.get("GOOGLE_OAUTH2_CLIENT_SECRET", "")
+
+# Optional comma-separated list (e.g. "acme.com,acme.ng"); empty allows any domain.
+SOCIAL_AUTH_GOOGLE_OAUTH2_WHITELISTED_DOMAINS = [
+    domain.strip()
+    for domain in os.environ.get("GOOGLE_OAUTH2_ALLOWED_DOMAINS", "").split(",")
+    if domain.strip()
+]
+
+# Link accounts by Google's stable subject ID, not the (changeable) email.
+SOCIAL_AUTH_GOOGLE_OAUTH2_USE_UNIQUE_USER_ID = True
+
+SOCIAL_AUTH_GOOGLE_OAUTH2_AUTH_EXTRA_ARGUMENTS = {"prompt": "select_account"}
+
+GOOGLE_SSO_ENABLED = bool(
+    SOCIAL_AUTH_GOOGLE_OAUTH2_KEY and SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET
+)
+
+# Social sign-in only authenticates existing Users; it never creates one.
+# See users/social_pipeline.py.
 SOCIAL_AUTH_PIPELINE = (
     "social_core.pipeline.social_auth.social_details",
     "social_core.pipeline.social_auth.social_uid",
-    "social_core.pipeline.user.get_username",
-    "social_core.pipeline.social_auth.associate_by_email",
-    "social_core.pipeline.user.create_user",
+    "social_core.pipeline.social_auth.auth_allowed",
+    "social_core.pipeline.social_auth.social_user",
+    "users.social_pipeline.require_verified_email",
+    "users.social_pipeline.associate_existing_user",
     "social_core.pipeline.social_auth.associate_user",
-    "social_core.pipeline.user.user_details",
+    "social_core.pipeline.social_auth.load_extra_data",
+    "users.social_pipeline.assign_login_company",
 )
 
 SOCIAL_AUTH_ADMIN_USER_SEARCH_FIELDS = ["username", "first_name", "email"]

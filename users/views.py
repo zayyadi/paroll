@@ -44,6 +44,7 @@ from users.forms import SignUpForm
 from users.models import CustomUser
 from company.models import Company
 from company.utils import set_active_company
+from users.login_company import apply_login_company, resolve_login_company
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,11 @@ class RegisterView(views.View):
 
 class MyLoginView(LoginView):
     template_name = "registration/login_new.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["google_sso_enabled"] = settings.GOOGLE_SSO_ENABLED
+        return context
 
     def form_invalid(self, form):
         from accounting.mfa import record_login_failure, get_remaining_attempts
@@ -86,38 +92,6 @@ class MyLoginView(LoginView):
                     f"Invalid credentials. {remaining} attempt(s) remaining.",
                 )
         return super().form_invalid(form)
-
-    def _resolve_login_company(self, user):
-        if settings.MULTI_COMPANY_MEMBERSHIP_ENABLED:
-            memberships = user.company_memberships.select_related("company").filter(
-                company__is_active=True
-            )
-            if memberships.exists():
-                active_company = getattr(user, "active_company", None)
-                if active_company and memberships.filter(company=active_company).exists():
-                    return active_company
-
-                default_membership = memberships.filter(is_default=True).first()
-                if default_membership:
-                    return default_membership.company
-
-                if user.company_id and memberships.filter(company=user.company).exists():
-                    return user.company
-
-                return memberships.first().company
-
-            if user.company and user.company.is_active:
-                return user.company
-
-            if user.active_company and user.active_company.is_active:
-                return user.active_company
-
-            return None
-
-        company = user.company or user.active_company
-        if company and getattr(company, "is_active", True):
-            return company
-        return None
 
     def get_success_url(self):
         redirect_url = self.request.POST.get(self.redirect_field_name) or self.request.GET.get(
@@ -146,7 +120,7 @@ class MyLoginView(LoginView):
             return self.form_invalid(form)
 
         user = form.get_user()
-        company = self._resolve_login_company(user)
+        company = resolve_login_company(user)
         if company is None:
             form.add_error(
                 None,
@@ -154,15 +128,7 @@ class MyLoginView(LoginView):
             )
             return self.form_invalid(form)
 
-        update_fields = []
-        if not user.company_id:
-            user.company = company
-            update_fields.append("company")
-        if user.active_company_id != company.id:
-            user.active_company = company
-            update_fields.append("active_company")
-        if update_fields:
-            user.save(update_fields=update_fields)
+        apply_login_company(user, company)
 
         remember_me = self.request.POST.get("remember")
         if not remember_me:
@@ -180,9 +146,14 @@ def social_login(request):
 def settings_view(request):
     user = request.user
 
-    github_login = twitter_login = facebook_login = None
+    google_login = github_login = twitter_login = facebook_login = None
     can_disconnect = user.has_usable_password()
     if UserSocialAuth is not None and hasattr(user, "social_auth"):
+        try:
+            google_login = user.social_auth.get(provider="google-oauth2")
+        except UserSocialAuth.DoesNotExist:
+            google_login = None
+
         try:
             github_login = user.social_auth.get(provider="github")
         except UserSocialAuth.DoesNotExist:
@@ -204,6 +175,8 @@ def settings_view(request):
         request,
         "registration/settings.html",
         {
+            "google_login": google_login,
+            "google_sso_enabled": settings.GOOGLE_SSO_ENABLED,
             "github_login": github_login,
             "twitter_login": twitter_login,
             "facebook_login": facebook_login,

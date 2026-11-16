@@ -81,6 +81,7 @@
         </div>
     </form>
 
+    {% if google_sso_enabled %}
     <div class="relative my-6">
         <div class="absolute inset-0 flex items-center" aria-hidden="true">
             <div class="w-full border-t border-secondary-300"></div>
@@ -91,7 +92,7 @@
     </div>
 
     <div>
-        <a href="{% url 'users:socials' %}"
+        <a href="{% url 'social:begin' 'google-oauth2' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"
             class="w-full flex items-center justify-center px-4 py-3 border border-secondary-300 rounded-xl shadow-sm text-sm font-medium text-secondary-700 bg-white hover:bg-secondary-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
             <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
                 <path
@@ -110,6 +111,7 @@
             Sign in with Google
         </a>
     </div>
+    {% endif %}
 
     <div class="text-center text-sm text-secondary-600 mt-6">
         Don't have an account?
