@@ -385,6 +385,8 @@ GOOGLE_SSO_SETTINGS = {
     "SOCIAL_AUTH_GOOGLE_OAUTH2_KEY": "test-client-id",
     "SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET": "test-client-secret",
     "GOOGLE_SSO_ENABLED": True,
+    # Don't inherit a real allow-list from the developer's .env.
+    "SOCIAL_AUTH_GOOGLE_OAUTH2_WHITELISTED_DOMAINS": [],
     "SOCIAL_AUTH_REDIRECT_IS_HTTPS": False,
     "MULTI_COMPANY_MEMBERSHIP_ENABLED": False,
     "CACHES": {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
