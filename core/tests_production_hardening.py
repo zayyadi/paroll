@@ -29,3 +29,21 @@ class ProductionHardeningSettingsTests(SimpleTestCase):
             ]["queue"],
             "notifications_normal",
         )
+
+
+class HealthProbeRedirectTests(SimpleTestCase):
+    """Container healthchecks hit gunicorn/daphne over plain HTTP on localhost."""
+
+    def test_probes_answer_plain_http_when_ssl_redirect_is_on(self):
+        import core.settings_saas as saas_settings
+
+        with self.settings(
+            SECURE_SSL_REDIRECT=True,
+            SECURE_REDIRECT_EXEMPT=saas_settings.SECURE_REDIRECT_EXEMPT,
+            ALLOWED_HOSTS=["127.0.0.1"],
+        ):
+            response = self.client.get("/health/", HTTP_HOST="127.0.0.1:8000")
+            self.assertEqual(response.status_code, 200)
+            # Everything else is still forced onto HTTPS.
+            response = self.client.get("/users/login", HTTP_HOST="127.0.0.1:8000")
+            self.assertEqual(response.status_code, 301)
