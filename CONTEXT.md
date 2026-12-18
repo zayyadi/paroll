@@ -1,6 +1,9 @@
 # Paroll
 
-Multi-tenant Nigerian HR, payroll, accounting, and inventory workspace. One shared-schema database; every business row belongs to exactly one Company.
+Multi-tenant Nigerian HR, payroll, accounting, and inventory workspace. Every
+business row belongs to exactly one Company. Existing workspaces run on one
+shared-schema database; new self-serve workspaces get their own Postgres
+database (see `docs/adr/0001-database-per-tenant.md`).
 
 ## Language
 
@@ -9,6 +12,12 @@ Multi-tenant Nigerian HR, payroll, accounting, and inventory workspace. One shar
 **Company**:
 The tenant workspace. The isolation boundary for all business data.
 _Avoid_: tenant, organization, business, account
+
+**Tenant**:
+The control-plane record that maps one Company to its own database and login
+role, and tracks provisioning state. Not a synonym for Company: Company is the
+label users see; Tenant is the infrastructure behind it.
+_Avoid_: workspace record, database record
 
 **CompanyMembership**:
 A User's role (owner, admin, member) inside one Company.

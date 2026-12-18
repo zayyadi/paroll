@@ -1,0 +1,12 @@
+{% extends "marketing/base.html" %}
+{% block title %}Workspace starting — PayNest{% endblock %}
+{% block page_intro %}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-xl py-12 text-center">
+    <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-tertiary-fixed text-tertiary"><i data-lucide="loader-circle" class="h-6 w-6 animate-spin"></i></span>
+    <h1 class="mt-6 font-headline text-3xl font-extrabold text-primary">This workspace is still being set up.</h1>
+    <p class="mt-4 text-on-surface-variant">It is almost there. Refresh in a few seconds — we will not lose anything.</p>
+    <div class="mt-8"><a class="button primary px-6 py-3 text-sm" href="javascript:location.reload()">Refresh</a></div>
+</section>
+{% endblock %}

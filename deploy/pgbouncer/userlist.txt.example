@@ -1,0 +1,8 @@
+# Copy to userlist.txt and fill in real credentials.
+# Format: "username" "password"
+#
+# With the static file, adding a tenant requires an entry plus a PgBouncer
+# reload (or SIGHUP). For a large fleet, use auth_query instead:
+# see deploy/postgres/pgbouncer-auth.sql.
+"payroll_app" "replace-me"
+"paroll_template_owner" "replace-me"

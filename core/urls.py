@@ -4,7 +4,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from core import health as health_views
-from payroll import views as payroll_views
+from control import views as control_views
 import importlib.util
 
 # Custom error handlers
@@ -17,7 +17,8 @@ urlpatterns = [
     path("health/", health_views.health, name="health"),
     path("ready/", health_views.ready, name="ready"),
     path("admin/", admin.site.urls),
-    path("", payroll_views.index, name="root"),
+    path("", control_views.home, name="root"),
+    path("start/", include("control.urls", namespace="control")),
     path("marketing/", include("marketing.urls", namespace="marketing")),
     path("users/", include("users.urls", namespace="users")),
     # path("account/", include("django.contrib.auth.urls")),

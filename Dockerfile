@@ -16,6 +16,24 @@ RUN apt-get update && (apt-get install -y --no-install-recommends \
     || apt-get install -y --no-install-recommends \
     libpango-1.0-0 libpangoft2-1.0-0 libpangocairo-1.0-0 libcairo2 \
     libgdk-pixbuf-2.0-0 libharfbuzz-subset0 libharfbuzz0b libopenjp2-7 libjpeg-turbo8) \
+    && apt-get install -y --no-install-recommends postgresql-client curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# The database is PostgreSQL 16, but Debian's default client is newer. A
+# newer pg_dump can emit GUCs the server rejects on restore, so install the
+# matching client 16 and put it first on PATH.
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gnupg \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+        -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-16 \
+    && ln -sf /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump \
+    && ln -sf /usr/lib/postgresql/16/bin/pg_restore /usr/local/bin/pg_restore \
+    && ln -sf /usr/lib/postgresql/16/bin/psql /usr/local/bin/psql \
+    && apt-get purge -y gnupg && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root user
@@ -32,8 +50,10 @@ RUN pip install --no-cache-dir -r requirements.txt \
 # Copy project (respects .dockerignore: excludes .git, .env, sqlite, media/cache, docs/plans)
 COPY . /app/
 
-# Collect static at build time so runtime does not serve stale assets
-RUN python manage.py collectstatic --noinput --settings=core.settings_test || echo "collectstatic skipped"
+# Collect static at build time so runtime does not serve stale assets.
+# SECRET_KEY/DEBUG are build-only values: collectstatic never touches the DB.
+RUN SECRET_KEY=build-only DEBUG=True \
+    python manage.py collectstatic --noinput --settings=core.settings_test
 
 # Drop build-time bloat that must never ship
 RUN rm -f /app/test_db.sqlite3 /app/*.csv \

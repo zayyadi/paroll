@@ -10,11 +10,11 @@ User = get_user_model()
 
 
 class AnonymousAccessTests(TestCase):
-    def test_root_redirects_anonymous_users_to_login(self):
+    def test_root_shows_public_homepage_to_anonymous_users(self):
         response = self.client.get(reverse("root"))
 
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/users/login", response["Location"])
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "control/home.html")
 
     def test_root_dashboard_renders_for_hr_user(self):
         company = Company.objects.create(name="Dashboard Co")

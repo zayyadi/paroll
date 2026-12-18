@@ -1,0 +1,233 @@
+{% extends "marketing/base.html" %}
+{% block title %}PayNest — Payroll, HR and compliance for Nigerian teams{% endblock %}
+{% block meta_description %}Run Nigerian payroll end to end — PAYE, pension, NHF, NHIA and bank files — in a workspace with its own dedicated database. Start free, no card required.{% endblock %}
+{% block page_intro %}{% endblock %}
+
+{% block content %}
+<section class="grid items-center gap-10 py-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+    <div>
+        <span class="inline-flex items-center gap-2 rounded-full bg-tertiary-fixed px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-tertiary">
+            <span class="h-1.5 w-1.5 rounded-full bg-tertiary"></span>
+            Built for the Nigeria Tax Act 2025
+        </span>
+        <h1 class="mt-5 max-w-2xl font-headline text-4xl font-extrabold leading-[1.05] tracking-tight text-primary sm:text-5xl lg:text-6xl">
+            Payroll that finishes the job —<span class="block text-primary-container">in your own database.</span>
+        </h1>
+        <p class="mt-6 max-w-xl text-base leading-7 text-on-surface-variant">
+            Set up your company in minutes. PayNest provisions a private workspace with its own
+            Postgres database, its own credentials and its own backups — then computes PAYE,
+            pension, NHF and NHIA, and produces the schedules and bank files you actually remit.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a class="button primary px-6 py-3.5 text-sm" href="{% url 'control:signup' %}">
+                Start free — no card
+            </a>
+            <a class="button secondary px-6 py-3.5 text-sm" href="#pricing">See pricing</a>
+        </div>
+        <p class="mt-4 text-xs font-semibold text-secondary">
+            {{ trial_days }}-day trial · NGN pricing · Data hosted in an isolated database per client
+        </p>
+        <dl class="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-outline-variant pt-6">
+            <div><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">Statutory</dt><dd class="mt-1 font-headline text-xl font-extrabold text-primary">PAYE · PENCOM</dd></div>
+            <div><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">Isolation</dt><dd class="mt-1 font-headline text-xl font-extrabold text-primary">1 DB / client</dd></div>
+            <div><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">Setup</dt><dd class="mt-1 font-headline text-xl font-extrabold text-primary">~60 sec</dd></div>
+        </dl>
+    </div>
+
+    <div class="relative">
+        <div class="rounded-[2rem] bg-primary p-6 text-white shadow-xl lg:rotate-1">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-100">Workspace provisioned</p>
+                <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Ready</span>
+            </div>
+            <p class="mt-3 font-headline text-2xl font-extrabold">Acme Manufacturing Ltd</p>
+            <p class="mt-1 text-sm text-primary-100">acme.paynest.ng · 24 employees</p>
+
+            <div class="mt-6 space-y-3 rounded-2xl bg-white/10 p-4 text-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-primary-100">Database</span>
+                    <code class="rounded bg-black/20 px-2 py-1 text-[11px]">t_9f3c1a…</code>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-primary-100">Role</span>
+                    <code class="rounded bg-black/20 px-2 py-1 text-[11px]">r_9f3c1a…</code>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-primary-100">Access</span>
+                    <span class="font-semibold">This workspace only</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-primary-100">Backups</span>
+                    <span class="font-semibold">Nightly, encrypted</span>
+                </div>
+            </div>
+
+            <div class="mt-6 rounded-2xl bg-white p-4 text-primary">
+                <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">Next payroll</p>
+                <div class="mt-2 flex items-end justify-between">
+                    <p class="font-headline text-2xl font-extrabold">₦18,420,000</p>
+                    <span class="rounded-full bg-tertiary-fixed px-2.5 py-1 text-[10px] font-bold uppercase text-tertiary">Draft</span>
+                </div>
+                <p class="mt-1 text-xs text-on-surface-variant">PAYE ₦2.1m · Pension ₦1.4m · NHF ₦0.4m</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mt-16 rounded-[2rem] border border-outline-variant bg-white p-8 lg:p-12" id="isolation">
+    <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-tertiary">Isolation by construction</p>
+            <h2 class="mt-3 font-headline text-3xl font-extrabold text-primary lg:text-4xl">Your payroll is not a row in a shared table.</h2>
+            <p class="mt-4 text-on-surface-variant">
+                Every workspace gets its own Postgres database, its own login role and its own
+                storage namespace. A query that is not bound to your workspace raises instead of
+                guessing, and no code path can read across tenants.
+            </p>
+            <a class="mt-5 inline-flex text-sm font-bold text-primary underline decoration-tertiary decoration-2 underline-offset-4" href="{% url 'marketing:security' %}">
+                Read the security model →
+            </a>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl bg-surface-container-low p-5">
+                <i data-lucide="database" class="h-5 w-5 text-primary"></i>
+                <h3 class="mt-3 text-sm font-bold text-primary">One database per client</h3>
+                <p class="mt-2 text-sm text-on-surface-variant">Created from a pre-migrated template in seconds. Restores and deletions are per client.</p>
+            </div>
+            <div class="rounded-2xl bg-surface-container-low p-5">
+                <i data-lucide="shield-check" class="h-5 w-5 text-primary"></i>
+                <h3 class="mt-3 text-sm font-bold text-primary">Least-privilege role</h3>
+                <p class="mt-2 text-sm text-on-surface-variant">Your app role can reach your database and nothing else. No CREATEDB, no other tenants.</p>
+            </div>
+            <div class="rounded-2xl bg-surface-container-low p-5">
+                <i data-lucide="archive" class="h-5 w-5 text-primary"></i>
+                <h3 class="mt-3 text-sm font-bold text-primary">Encrypted backups</h3>
+                <p class="mt-2 text-sm text-on-surface-variant">Nightly dumps, encrypted before they leave the host, restorable one tenant at a time.</p>
+            </div>
+            <div class="rounded-2xl bg-surface-container-low p-5">
+                <i data-lucide="file-check-2" class="h-5 w-5 text-primary"></i>
+                <h3 class="mt-3 text-sm font-bold text-primary">Provable erasure</h3>
+                <p class="mt-2 text-sm text-on-surface-variant">Cancelling drops the database itself — the strongest deletion evidence a vendor can give.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mt-16">
+    <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-tertiary">What you get on day one</p>
+    <h2 class="mt-3 font-headline text-3xl font-extrabold text-primary">Payroll, people and the books behind them.</h2>
+    <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <article class="card">
+            <i data-lucide="calculator" class="h-5 w-5 text-primary"></i>
+            <h3 class="mt-4">Payroll runs</h3>
+            <p>Draft → calculated → approved → locked → paid, with payslips and a full audit trail.</p>
+        </article>
+        <article class="card">
+            <i data-lucide="users" class="h-5 w-5 text-primary"></i>
+            <h3 class="mt-4">Employee records</h3>
+            <p>Profiles, departments, leave, appraisals and documents in one place, never mixed with login identities.</p>
+        </article>
+        <article class="card">
+            <i data-lucide="book-open" class="h-5 w-5 text-primary"></i>
+            <h3 class="mt-4">Accounting</h3>
+            <p>Journals, periods and a Nigerian chart of accounts seeded at signup, ready for payroll postings.</p>
+        </article>
+        <article class="card">
+            <i data-lucide="calendar-clock" class="h-5 w-5 text-primary"></i>
+            <h3 class="mt-4">Compliance</h3>
+            <p>PAYE, pension, NHF and NHIA schedules with due dates and penalty flags before they bite.</p>
+        </article>
+    </div>
+</section>
+
+<section class="mt-16 rounded-[2rem] bg-primary px-6 py-12 text-white lg:px-12">
+    <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-primary-100">From click to payroll</p>
+            <h2 class="mt-3 font-headline text-3xl font-extrabold lg:text-4xl">Three steps. No sales call.</h2>
+            <p class="mt-4 text-primary-100">You should be able to evaluate this product the way you buy everything else: on your own time.</p>
+        </div>
+        <ol class="space-y-4">
+            <li class="flex gap-4 rounded-2xl bg-white/10 p-5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-headline text-sm font-extrabold text-primary">1</span>
+                <div><p class="font-bold">Tell us about the company</p><p class="mt-1 text-sm text-primary-100">Name, size, industry, your email. Under a minute.</p></div>
+            </li>
+            <li class="flex gap-4 rounded-2xl bg-white/10 p-5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-headline text-sm font-extrabold text-primary">2</span>
+                <div><p class="font-bold">Confirm your email</p><p class="mt-1 text-sm text-primary-100">We provision a database and role for you in the background and show you each step live.</p></div>
+            </li>
+            <li class="flex gap-4 rounded-2xl bg-white/10 p-5">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-headline text-sm font-extrabold text-primary">3</span>
+                <div><p class="font-bold">Add people and run payroll</p><p class="mt-1 text-sm text-primary-100">Import a CSV or type the first few. The chart of accounts and statutory rates are already there.</p></div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="mt-16" id="pricing">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-tertiary">Pricing</p>
+            <h2 class="mt-3 font-headline text-3xl font-extrabold text-primary">Flat monthly. Naira. No per-seat surprises.</h2>
+        </div>
+        <p class="text-sm text-on-surface-variant">14-day trial on every plan · cancel any time</p>
+    </div>
+    <div class="mt-8 grid gap-5 lg:grid-cols-3">
+        {% for plan in plans %}
+        <article class="flex flex-col rounded-[1.5rem] border {% if plan.slug == 'growth' %}border-primary bg-white shadow-lg{% else %}border-outline-variant bg-surface-container-lowest{% endif %} p-6">
+            {% if plan.slug == 'growth' %}<span class="mb-3 w-fit rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white">Most chosen</span>{% endif %}
+            <h3 class="font-headline text-xl font-extrabold text-primary">{{ plan.name }}</h3>
+            <p class="mt-1 text-sm text-on-surface-variant">{{ plan.tagline }}</p>
+            <p class="mt-5 font-headline text-3xl font-extrabold text-primary">
+                ₦{{ plan.monthly_price_ngn|floatformat:0 }}<span class="text-sm font-semibold text-secondary">/month</span>
+            </p>
+            <p class="mt-1 text-xs font-semibold text-secondary">
+                {{ plan.seats_included }} employees included{% if plan.max_seats and plan.max_seats > plan.seats_included %} · up to {{ plan.max_seats }}{% endif %}
+            </p>
+            <ul class="mt-5 flex-1 space-y-2.5 text-sm text-on-surface-variant">
+                {% for feature in plan.features %}
+                <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-primary"></i><span>{{ feature }}</span></li>
+                {% endfor %}
+            </ul>
+            <a class="button {% if plan.slug == 'growth' %}primary{% else %}secondary{% endif %} mt-6 justify-center text-sm" href="{% url 'control:signup' %}">
+                Start with {{ plan.name }}
+            </a>
+        </article>
+        {% empty %}
+        <p class="text-sm text-secondary">Pricing is being finalised. Start a trial and we will confirm your plan.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mt-16 grid gap-8 lg:grid-cols-2">
+    <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-tertiary">Questions</p>
+        <h2 class="mt-3 font-headline text-3xl font-extrabold text-primary">The things buyers ask first.</h2>
+        <p class="mt-4 text-sm text-on-surface-variant">Still unsure? <a class="font-bold text-primary underline decoration-tertiary decoration-2 underline-offset-4" href="{% url 'marketing:contact' %}">Talk to us</a> — a human answers.</p>
+    </div>
+    <div class="space-y-3">
+        <details class="rounded-2xl border border-outline-variant bg-white p-5" open>
+            <summary class="cursor-pointer text-sm font-bold text-primary">Is my data really separate from other companies?</summary>
+            <p class="mt-3 text-sm text-on-surface-variant">Yes. Each workspace runs on its own Postgres database with its own login role. A request that is not bound to your workspace fails closed rather than reading another tenant's data.</p>
+        </details>
+        <details class="rounded-2xl border border-outline-variant bg-white p-5">
+            <summary class="cursor-pointer text-sm font-bold text-primary">What happens when the trial ends?</summary>
+            <p class="mt-3 text-sm text-on-surface-variant">Your workspace becomes read-only — except payroll, which always runs. We never lock a payroll at month-end because a card failed.</p>
+        </details>
+        <details class="rounded-2xl border border-outline-variant bg-white p-5">
+            <summary class="cursor-pointer text-sm font-bold text-primary">Can I get my data out?</summary>
+            <p class="mt-3 text-sm text-on-surface-variant">Employees, payroll history, payslips and journals export to Excel, CSV and PDF. Cancelling schedules deletion after the retention period required by Nigerian tax law.</p>
+        </details>
+        <details class="rounded-2xl border border-outline-variant bg-white p-5">
+            <summary class="cursor-pointer text-sm font-bold text-primary">Does it handle the 2026 PAYE changes?</summary>
+            <p class="mt-3 text-sm text-on-surface-variant">It ships the Nigeria Tax Act 2025 bands as the default: the ₦800,000 zero band, rent relief capped at 20% of rent (max ₦500,000) and the minimum-wage exemption.</p>
+        </details>
+    </div>
+</section>
+
+<section class="mt-16 rounded-[2rem] bg-tertiary-fixed px-6 py-12 text-center lg:px-12">
+    <h2 class="font-headline text-3xl font-extrabold text-tertiary lg:text-4xl">Set up your company workspace now.</h2>
+    <p class="mx-auto mt-3 max-w-xl text-sm text-tertiary">No card, no demo call, no implementation project. Your database is created the moment you confirm your email.</p>
+    <a class="button primary mt-6 px-7 py-3.5 text-sm" href="{% url 'control:signup' %}">Create my workspace</a>
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "marketing/base.html" %}
+{% block title %}Create your workspace — PayNest{% endblock %}
+{% block page_intro %}{% endblock %}
+
+{% block content %}
+<section class="grid gap-10 py-4 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+    <div class="lg:pt-6">
+        <a class="text-xs font-bold uppercase tracking-[0.18em] text-secondary" href="{% url 'root' %}">← Back to overview</a>
+        <h1 class="mt-5 font-headline text-4xl font-extrabold leading-tight text-primary">Set up your company workspace.</h1>
+        <p class="mt-4 text-on-surface-variant">
+            We will create a private database for your company, seed a Nigerian chart of accounts,
+            and send you a link to confirm your email. About a minute of typing.
+        </p>
+
+        <ul class="mt-8 space-y-4 text-sm">
+            <li class="flex gap-3"><i data-lucide="database" class="mt-0.5 h-4 w-4 text-primary"></i><span><strong class="text-primary">Own database.</strong> Not a shared table with a company column.</span></li>
+            <li class="flex gap-3"><i data-lucide="shield-check" class="mt-0.5 h-4 w-4 text-primary"></i><span><strong class="text-primary">Own credentials.</strong> A least-privilege Postgres role that can only reach your workspace.</span></li>
+            <li class="flex gap-3"><i data-lucide="calendar-clock" class="mt-0.5 h-4 w-4 text-primary"></i><span><strong class="text-primary">{{ trial_days|default:14 }}-day trial.</strong> No card. Payroll still runs if billing lapses.</span></li>
+            <li class="flex gap-3"><i data-lucide="download" class="mt-0.5 h-4 w-4 text-primary"></i><span><strong class="text-primary">Yours to leave with.</strong> Full export of people, payslips and journals.</span></li>
+        </ul>
+
+        <div class="mt-10 rounded-2xl border border-outline-variant bg-white p-5 text-sm text-on-surface-variant">
+            <p class="font-bold text-primary">Handling sensitive payroll data?</p>
+            <p class="mt-2">Employees' salary, pension and tax records are personal data under the Nigeria Data Protection Act 2023. We process them on your instructions as a processor; <a class="font-semibold text-primary underline underline-offset-2" href="{% url 'marketing:privacy' %}">our privacy notice</a> explains where they are stored.</p>
+        </div>
+    </div>
+
+    <div class="rounded-[2rem] border border-outline-variant bg-white p-6 shadow-sm lg:p-8">
+        {% if rate_limited %}
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            Too many signups from this network. Please try again in an hour or contact support.
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate class="space-y-5">
+            {% csrf_token %}
+            {{ form.website }}
+
+            <div>
+                <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.company_name.id_for_label }}">Company name</label>
+                {{ form.company_name }}
+                {% for error in form.company_name.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.industry.id_for_label }}">Industry</label>
+                    {{ form.industry }}
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.employee_band.id_for_label }}">Employees</label>
+                    {{ form.employee_band }}
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.full_name.id_for_label }}">Your name</label>
+                    {{ form.full_name }}
+                    {% for error in form.full_name.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.phone.id_for_label }}">Phone <span class="font-normal normal-case tracking-normal text-secondary">(optional)</span></label>
+                    {{ form.phone }}
+                    {% for error in form.phone.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.work_email.id_for_label }}">Work email</label>
+                {{ form.work_email }}
+                {% for error in form.work_email.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.password1.id_for_label }}">Password</label>
+                    {{ form.password1 }}
+                    {% for error in form.password1.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.password2.id_for_label }}">Confirm password</label>
+                    {{ form.password2 }}
+                    {% for error in form.password2.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-on-secondary" for="{{ form.plan.id_for_label }}">Plan</label>
+                {{ form.plan }}
+                <p class="mt-1.5 text-xs text-secondary">Every plan starts with a {{ trial_days|default:14 }}-day trial. You can change this later.</p>
+                {% for error in form.plan.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+            </div>
+
+            <label class="flex items-start gap-3 text-sm text-on-surface-variant">
+                {{ form.terms }}
+                <span>I agree to the <a class="font-semibold text-primary underline underline-offset-2" href="{% url 'marketing:terms' %}">terms</a> and <a class="font-semibold text-primary underline underline-offset-2" href="{% url 'marketing:privacy' %}">privacy notice</a>.</span>
+            </label>
+            {% for error in form.terms.errors %}<p class="text-xs text-red-600">{{ error }}</p>{% endfor %}
+
+            <button type="submit" class="button primary w-full justify-center py-3.5 text-sm">Create my workspace</button>
+            <p class="text-center text-xs text-secondary">Already have an account? <a class="font-bold text-primary" href="{% url 'users:login' %}">Sign in</a></p>
+        </form>
+    </div>
+</section>
+{% endblock %}

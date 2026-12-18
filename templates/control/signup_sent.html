@@ -1,0 +1,23 @@
+{% extends "marketing/base.html" %}
+{% block title %}Check your email — PayNest{% endblock %}
+{% block page_intro %}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-xl py-12 text-center">
+    <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white"><i data-lucide="mail-check" class="h-6 w-6"></i></span>
+    <h1 class="mt-6 font-headline text-3xl font-extrabold text-primary">Confirm your email to finish setup.</h1>
+    <p class="mt-4 text-on-surface-variant">
+        We sent a confirmation link{% if email %} to <strong class="text-primary">{{ email }}</strong>{% endif %}.
+        Opening it triggers provisioning of your workspace — it usually takes under a minute.
+    </p>
+    <div class="mt-8 rounded-2xl border border-outline-variant bg-white p-5 text-left text-sm text-on-surface-variant">
+        <p class="font-bold text-primary">Nothing arrived?</p>
+        <ul class="mt-2 list-disc space-y-1 pl-5">
+            <li>Check spam or the promotions tab — the sender is a no-reply address.</li>
+            <li>Confirm you used a work email, not a disposable domain.</li>
+            <li>Links expire after three days. Reply to the email and we will resend.</li>
+        </ul>
+    </div>
+    <p class="mt-6 text-sm"><a class="font-bold text-primary underline underline-offset-2" href="{% url 'control:signup' %}">Start over with a different email</a></p>
+</section>
+{% endblock %}

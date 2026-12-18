@@ -1,0 +1,184 @@
+# Containerised development stack for the tenancy build.
+#
+#   scripts/container-up.sh up
+#   scripts/container-up.sh logs web
+#   scripts/container-up.sh reset     # also deletes volumes/data
+#
+# Works with Docker Compose v2 and podman-compose. The bootstrap service runs
+# migrations, builds tenant_template once, and hardens the platform database;
+# web/worker/beat wait for that to finish before starting.
+
+x-app-environment: &app-environment
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME:-payroll_db}
+  DB_USER: ${DB_USER:-zayyadev}
+  DB_PASSWORD: ${CONTAINER_DB_PASSWORD:-paroll_dev_password}
+  TENANT_DB_HOST: db
+  TENANT_DB_PORT: "5432"
+  TENANT_ADMIN_DB_HOST: db
+  TENANT_ADMIN_DB_PORT: "5432"
+  TENANT_ADMIN_DB_USER: ${DB_USER:-zayyadev}
+  TENANT_ADMIN_DB_PASSWORD: ${CONTAINER_DB_PASSWORD:-paroll_dev_password}
+  TENANT_ADMIN_DB_NAME: postgres
+  # Fixed development key (64 hex). Override with a generated key in production.
+  BACKUP_ENCRYPTION_KEY: ${CONTAINER_BACKUP_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+  TENANT_BACKUP_DIR: /app/backups/tenants
+  TENANT_PUBLIC_PORT: "8085"
+  DISABLE_REDIS_CACHE: "False"
+  REDIS_HOST: redis
+  REDIS_LOCATION: redis://redis:6379/1
+  CELERY_BROKER_URL: redis://redis:6379/2
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  CELERY_TASK_ALWAYS_EAGER: "False"
+  SESSION_COOKIE_SECURE: "False"
+  CSRF_COOKIE_SECURE: "False"
+  SECURE_SSL_REDIRECT: "False"
+  SECURE_HSTS_SECONDS: "0"
+  EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-payroll_db}
+      POSTGRES_USER: ${DB_USER:-zayyadev}
+      POSTGRES_PASSWORD: ${CONTAINER_DB_PASSWORD:-paroll_dev_password}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - paroll_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zayyadev} -d ${DB_NAME:-payroll_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - paroll_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  setup:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/app/scripts/container-setup.sh"]
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      <<: *app-environment
+    volumes:
+      - .:/app
+      - paroll_backups:/app/backups/tenants
+    depends_on:
+      - db
+      - redis
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - /app/scripts/container-wait.sh
+      - gunicorn
+      - core.wsgi:application
+      - --bind
+      - 0.0.0.0:8000
+      - --workers
+      - "2"
+      - --timeout
+      - "120"
+      - --access-logfile
+      - "-"
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *app-environment
+    volumes:
+      - .:/app
+      - paroll_backups:/app/backups/tenants
+    ports:
+      - "127.0.0.1:8085:8000"
+    depends_on:
+      - setup
+      - db
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - /app/scripts/container-wait.sh
+      - celery
+      - -A
+      - core
+      - worker
+      - -l
+      - INFO
+      - -Q
+      - notifications_critical,notifications_high,notifications_normal,notifications_low,provisioning,billing,maintenance
+      - --concurrency=4
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *app-environment
+    volumes:
+      - .:/app
+      - paroll_backups:/app/backups/tenants
+    depends_on:
+      - setup
+      - redis
+      - db
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - /app/scripts/container-wait.sh
+      - celery
+      - -A
+      - core
+      - beat
+      - -l
+      - INFO
+      - --scheduler
+      - django_celery_beat.schedulers:DatabaseScheduler
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *app-environment
+    volumes:
+      - .:/app
+      - paroll_backups:/app/backups/tenants
+    depends_on:
+      - setup
+      - db
+      - redis
+
+volumes:
+  paroll_pgdata:
+  paroll_redis:
+  paroll_backups:

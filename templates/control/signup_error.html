@@ -1,0 +1,15 @@
+{% extends "marketing/base.html" %}
+{% block title %}Link problem — PayNest{% endblock %}
+{% block page_intro %}{% endblock %}
+
+{% block content %}
+<section class="mx-auto max-w-xl py-12 text-center">
+    <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600"><i data-lucide="link-2-off" class="h-6 w-6"></i></span>
+    <h1 class="mt-6 font-headline text-3xl font-extrabold text-primary">That link did not work.</h1>
+    <p class="mt-4 text-on-surface-variant">{{ message }}</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a class="button primary px-6 py-3 text-sm" href="{% url 'control:signup' %}">Create a workspace</a>
+        <a class="button secondary px-6 py-3 text-sm" href="{% url 'marketing:contact' %}">Contact support</a>
+    </div>
+</section>
+{% endblock %}

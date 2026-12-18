@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "social_django",
     "accounting",
     "company",
+    "control",
     "standup",
     "marketing",
     "compliance",
@@ -79,6 +80,7 @@ MIDDLEWARE = [
     "core.middleware.DevNoCacheMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "control.middleware.TenantHostMiddleware",
     "company.middleware.ActiveCompanyMiddleware",
     "accounting.middleware.AuditTrailMiddleware",
     "accounting.middleware.SystemUserMiddleware",
@@ -128,8 +130,16 @@ DATABASES = {
         ),
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
-    }
+    },
+    # The per-tenant alias is not declared here on purpose. control.db adds it
+    # at runtime, pointed at the client's database, only while a tenant is
+    # bound. An alias that does not exist cannot be queried by accident.
 }
+
+# Business tables route to the tenant alias while a tenant is bound. With
+# TENANCY_MODE=shared (the default) the router has no opinion and the
+# application behaves exactly as before.
+DATABASE_ROUTERS = ["control.routers.TenantRouter"]
 
 DISABLE_REDIS_CACHE = env_bool("DISABLE_REDIS_CACHE", False)
 
@@ -137,6 +147,7 @@ if DISABLE_REDIS_CACHE:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "KEY_FUNCTION": "control.cache.tenant_key_function",
         }
     }
 else:
@@ -148,6 +159,7 @@ else:
                 "CLIENT_CLASS": "django_redis.client.DefaultClient",
             },
             "KEY_PREFIX": "payroll",
+            "KEY_FUNCTION": "control.cache.tenant_key_function",
             "TIMEOUT": 300,  # 5 minutes default
         }
     }
@@ -353,6 +365,92 @@ ALLOW_DEFAULT_COMPANY_FALLBACK = env_bool("ALLOW_DEFAULT_COMPANY_FALLBACK", Fals
 # tenant-scoping adoption is complete (see plans/TENANT_ISOLATION_ACCEPTANCE_MATRIX.md).
 TENANT_SCOPING_ENFORCED = env_bool("TENANT_SCOPING_ENFORCED", False)
 
+# ---------------------------------------------------------------------------
+# Tenancy: database per client
+# ---------------------------------------------------------------------------
+# "shared" keeps the legacy shared-schema behaviour (one database, Company FK).
+# "isolated" binds each <slug>.<TENANT_BASE_DOMAIN> request to that client's
+# own database. New signups always get a dedicated database; this flag decides
+# whether requests are routed to it.
+TENANCY_MODE = os.getenv("TENANCY_MODE", "isolated")
+
+TENANT_BASE_DOMAIN = os.getenv("TENANT_BASE_DOMAIN", "localhost")
+# External port used in workspace links. Empty means the scheme default
+# (80/443). Set it when the app is reached through a non-standard port, e.g.
+# 8000 with runserver or 8085 with the container stack.
+TENANT_PUBLIC_PORT = os.getenv("TENANT_PUBLIC_PORT", "")
+TENANCY_USE_HTTPS = env_bool("TENANCY_USE_HTTPS", not DEBUG)
+TENANCY_DEV_HEADER = env_bool("TENANCY_DEV_HEADER", False)
+TENANCY_ALLOW_UNREADY_HOSTS = env_bool("TENANCY_ALLOW_UNREADY_HOSTS", False)
+TENANCY_PROVISION_SYNC = env_bool("TENANCY_PROVISION_SYNC", False)
+# After existing companies have moved off the shared schema, enable this so a
+# business query with no tenant raises instead of reading the platform DB.
+TENANCY_FAIL_CLOSED = env_bool("TENANCY_FAIL_CLOSED", False)
+TENANCY_SEND_WELCOME_EMAIL = env_bool("TENANCY_SEND_WELCOME_EMAIL", True)
+TENANCY_VERIFY_ROLE_ISOLATION = env_bool("TENANCY_VERIFY_ROLE_ISOLATION", False)
+TENANT_SEED_CHART_OF_ACCOUNTS = env_bool("TENANT_SEED_CHART_OF_ACCOUNTS", True)
+
+TENANT_RESERVED_SLUGS = [
+    slug.strip()
+    for slug in os.getenv(
+        "TENANT_RESERVED_SLUGS",
+        "www,app,api,admin,static,media,docs,status,support,help,mail,smtp,start,signup,login",
+    ).split(",")
+    if slug.strip()
+]
+
+# Provisioning credentials. The role needs CREATEDB and CREATEROLE; keep it
+# out of the application's runtime path.
+TENANT_DB_HOST = os.getenv("TENANT_DB_HOST", os.getenv("DB_HOST", "127.0.0.1"))
+TENANT_DB_PORT = int(os.getenv("TENANT_DB_PORT", os.getenv("DB_PORT", "5432")))
+TENANT_ADMIN_DB_HOST = os.getenv("TENANT_ADMIN_DB_HOST", TENANT_DB_HOST)
+TENANT_ADMIN_DB_PORT = int(os.getenv("TENANT_ADMIN_DB_PORT", TENANT_DB_PORT))
+TENANT_ADMIN_DB_USER = os.getenv("TENANT_ADMIN_DB_USER", "")
+TENANT_ADMIN_DB_PASSWORD = os.getenv("TENANT_ADMIN_DB_PASSWORD", "")
+TENANT_ADMIN_DB_NAME = os.getenv("TENANT_ADMIN_DB_NAME", "postgres")
+
+TENANT_TEMPLATE_NAME = os.getenv("TENANT_TEMPLATE_NAME", "tenant_template")
+TENANT_TEMPLATE_OWNER = os.getenv("TENANT_TEMPLATE_OWNER", "paroll_template_owner")
+TENANT_TEMPLATE_OWNER_PASSWORD = os.getenv("TENANT_TEMPLATE_OWNER_PASSWORD", "")
+TENANT_CLONE_STRATEGY = os.getenv("TENANT_CLONE_STRATEGY", "")
+TENANT_DB_ENGINE = os.getenv("TENANT_DB_ENGINE", "django.db.backends.postgresql")
+
+# Which apps carry tenant *business* data. ``control`` must never be in this
+# set, and identity (``users``, ``company``) stays on the platform database.
+TENANT_DB_APPS = [
+    app.strip()
+    for app in os.getenv(
+        "TENANT_DB_APPS",
+        "payroll,accounting,compliance,standup",
+    ).split(",")
+    if app.strip()
+]
+
+# Stored encrypted with Fernet; see control.crypto.
+TENANT_SECRET_KEY = os.getenv("TENANT_SECRET_KEY", "")
+
+# Billing. Without a secret key the checkout is skipped and workspaces run on
+# their trial, which is exactly what local development needs.
+PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
+PAYSTACK_PUBLIC_KEY = os.getenv("PAYSTACK_PUBLIC_KEY", "")
+PAYSTACK_WEBHOOK_TOLERANCE_SECONDS = int(
+    os.getenv("PAYSTACK_WEBHOOK_TOLERANCE_SECONDS", "300")
+)
+
+# ---------------------------------------------------------------------------
+# Per-tenant backups
+# ---------------------------------------------------------------------------
+TENANT_BACKUP_DIR = os.getenv(
+    "TENANT_BACKUP_DIR", os.path.join(BASE_DIR, "backups", "tenants")
+)
+TENANT_BACKUP_ENABLED = env_bool("TENANT_BACKUP_ENABLED", True)
+TENANT_BACKUP_KEEP_DAYS = int(os.getenv("TENANT_BACKUP_KEEP_DAYS", "14"))
+TENANT_BACKUP_TIMEOUT_SECONDS = int(os.getenv("TENANT_BACKUP_TIMEOUT_SECONDS", "1800"))
+TENANT_RESTORE_TIMEOUT_SECONDS = int(os.getenv("TENANT_RESTORE_TIMEOUT_SECONDS", "1800"))
+# Falls back to a key derived from SECRET_KEY; set this before the first
+# production backup so SECRET_KEY rotation does not orphan old archives.
+BACKUP_ENCRYPTION_KEY = os.getenv("BACKUP_ENCRYPTION_KEY", "")
+
 REGISTRATION_OTP_TIMEOUT_SECONDS = int(
     os.getenv("REGISTRATION_OTP_TIMEOUT_SECONDS", "600")
 )
@@ -502,10 +600,49 @@ CELERY_TASK_QUEUES = {
         "routing_key": "notifications.low",
         "delivery_mode": "persistent",
     },
+    "provisioning": {
+        "exchange": "control",
+        "routing_key": "control.provisioning",
+        "delivery_mode": "persistent",
+    },
+    "billing": {
+        "exchange": "control",
+        "routing_key": "control.billing",
+        "delivery_mode": "persistent",
+    },
+    "maintenance": {
+        "exchange": "control",
+        "routing_key": "control.maintenance",
+        "delivery_mode": "persistent",
+    },
 }
 
 # Celery task routing
 CELERY_TASK_ROUTES = {
+    "control.provision_tenant": {
+        "queue": "provisioning",
+        "routing_key": "control.provisioning",
+    },
+    "control.deprovision_tenant": {
+        "queue": "provisioning",
+        "routing_key": "control.provisioning",
+    },
+    "control.reconcile_tenants": {
+        "queue": "provisioning",
+        "routing_key": "control.provisioning",
+    },
+    "control.charge_due_subscriptions": {
+        "queue": "billing",
+        "routing_key": "control.billing",
+    },
+    "control.backup_tenants": {
+        "queue": "maintenance",
+        "routing_key": "control.maintenance",
+    },
+    "control.restore_drill": {
+        "queue": "maintenance",
+        "routing_key": "control.maintenance",
+    },
     "payroll.deliver_notification": {
         "queue": "notifications_normal",
         "routing_key": "notifications.normal",
@@ -600,6 +737,22 @@ CELERY_BEAT_SCHEDULE = {
     "cleanup-draft-journals": {
         "task": "accounting.cleanup_draft_journals",
         "schedule": crontab(hour=3, minute=0, day_of_week=1),
+    },
+    "reconcile-tenants": {
+        "task": "control.reconcile_tenants",
+        "schedule": crontab(minute="*/5"),
+    },
+    "charge-due-subscriptions": {
+        "task": "control.charge_due_subscriptions",
+        "schedule": crontab(hour=6, minute=0),
+    },
+    "backup-tenants": {
+        "task": "control.backup_tenants",
+        "schedule": crontab(hour=2, minute=30),
+    },
+    "restore-drill": {
+        "task": "control.restore_drill",
+        "schedule": crontab(hour=4, minute=0, day_of_week=0),
     },
 }
 

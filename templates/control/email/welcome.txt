@@ -1,0 +1,11 @@
+Hello {{ tenant.owner_name|default:tenant.owner_email }},
+
+{{ tenant.company.name }} is ready on PayNest.
+
+Your workspace: {{ workspace_url }}
+Your database: {{ tenant.db_name }} (isolated to your company)
+
+Sign in on the workspace address, add your first employees, and run a draft payroll.
+The chart of accounts and the current PAYE, pension, NHF and NHIA rates are already in place.
+
+— PayNest

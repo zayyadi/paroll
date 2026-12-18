@@ -1,0 +1,12 @@
+Hello {{ tenant.owner_name|default:tenant.owner_email }},
+
+Confirm your email to finish setting up {{ tenant.company.name }} on PayNest:
+
+{{ verify_url }}
+
+Opening the link creates a private Postgres database for {{ tenant.company.name }},
+seeds a Nigerian chart of accounts and takes you to a live setup page.
+
+The link expires in three days. If you did not request this, ignore this email.
+
+— PayNest

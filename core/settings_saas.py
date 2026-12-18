@@ -37,3 +37,16 @@ ACCOUNTING_SUPERUSER_ONLY_UNTIL_TENANT_SCOPED = _env_bool(
     "ACCOUNTING_SUPERUSER_ONLY_UNTIL_TENANT_SCOPED",
     True,
 )
+
+# Tenant subdomains are wildcards: one certificate, one DNS record, every
+# workspace served. Django needs both the host and the CSRF origin.
+TENANT_BASE_DOMAIN = os.getenv("TENANT_BASE_DOMAIN", TENANT_BASE_DOMAIN)
+if TENANT_BASE_DOMAIN:
+    wildcard_host = f".{TENANT_BASE_DOMAIN}"
+    if wildcard_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(wildcard_host)
+    wildcard_origin = f"https://*.{TENANT_BASE_DOMAIN}"
+    if wildcard_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(wildcard_origin)
+    if f"http://*.{TENANT_BASE_DOMAIN}" not in CSRF_TRUSTED_ORIGINS and DEBUG:
+        CSRF_TRUSTED_ORIGINS.append(f"http://*.{TENANT_BASE_DOMAIN}")

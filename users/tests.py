@@ -299,10 +299,10 @@ class RootRoutingTests(TestCase):
             is_active=True,
         )
 
-    def test_root_redirects_anonymous_user_to_login(self):
+    def test_root_shows_public_homepage_to_anonymous_user(self):
         response = self.client.get("/")
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("users:login"), response.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "control/home.html")
 
     def test_root_renders_dashboard_for_authenticated_user(self):
         self.client.force_login(self.user)
